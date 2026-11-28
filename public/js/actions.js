@@ -23,6 +23,10 @@ async function answer(value) {
     if (pending && pending.roundId === r.id) pending = null;
     if (state?.round?.id === r.id) state.round.yourMisses = r.tries - res.triesLeft;
     if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
+    if (res.near) {
+      nearHint = { roundId: r.id, until: Date.now() + NEAR_MS };
+      setTimeout(render, NEAR_MS + 20); // il disparaît de lui-même
+    }
     render();
     const input = $('#guess-input');
     if (input) { input.value = ''; input.focus(); } // garde le clavier ouvert pour retenter
