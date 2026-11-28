@@ -36,7 +36,7 @@ function mockDaily(r) {
     leaderboard: names.map((name, i) => ({ userId: name === 'Toi' ? 'mock-me' : `mock-${i}`, name, score: 5100 - i * 380, grid })) };
 }
 async function loadDaily() {
-  if (SCREEN || daily.loading) return;
+  if (SCREEN || daily.loading || accountPending()) return;
   daily.loading = true;
   const r = await send('daily:info');
   daily.loading = false;

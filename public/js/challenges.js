@@ -31,7 +31,7 @@ function potesLeft(at) {
 const potesSettings = (c) => `${esc(c.modeName)} · ${c.rounds} questions · ${c.duration} s`;
 
 async function loadPotes() {
-  if (potes.loading) return;
+  if (potes.loading || accountPending()) return;
   potes.loading = true;
   const [o, l] = await Promise.all([
     potes.opts ? { ok: true } : send('challenge:options'),
@@ -46,7 +46,7 @@ async function loadPotes() {
   render();
 }
 async function loadPote() {
-  if (potes.loading || !potes.code) return;
+  if (potes.loading || !potes.code || accountPending()) return;
   potes.loading = true;
   const r = await send('challenge:info', { code: potes.code, device: potesDevice() });
   potes.loading = false;

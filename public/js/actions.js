@@ -203,8 +203,8 @@ const actions = {
   async logout() {
     clearTimeout(account.timer);
     store.del(AUTH_KEY);
-    account.user = null;
     await send('auth:clear');
+    accountForget();
     notifyAccountChanged(); // cet appareil garde ses rappels, en invité
     ui.sheet = null;
     toast('Déconnecté : tu joues en invité');
@@ -238,8 +238,8 @@ const actions = {
     if (!r?.ok) return toast((await r?.json().catch(() => null))?.error || 'Suppression impossible pour le moment, réessaie plus tard');
     clearTimeout(account.timer);
     store.del(AUTH_KEY);
-    account.user = null;
     await send('auth:clear');
+    accountForget();
     notifyDrop(); // le compte n'existe plus : ses rappels non plus
     ui.sheet = null;
     toast('Ton compte a été supprimé. Tu joues en invité.');
