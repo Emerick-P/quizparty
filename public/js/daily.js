@@ -104,7 +104,7 @@ function dailyBody() {
       ${shareRow(dailyText(name, i.number, mine.score, mine.share), { token: mine.share })}
       <div class="d-col"><h3>Classement du jour</h3>
       ${dailyBoard(daily.board, i.me, 8)}</div>
-      ${i.account ? '' : `<p class="sh-note">${account.cfg?.enabled ? '<button class="link" data-action="sheet" data-value="name">Connecte-toi</button> pour apparaître au classement et garder ta série sur tous tes appareils.' : ''}</p>`}
+      ${i.account ? '' : `<p class="sh-note">${account.cfg?.enabled ? '<button class="link" data-action="sheet" data-value="login">Connecte-toi</button> pour apparaître au classement et garder ta série sur tous tes appareils.' : ''}</p>`}
       <p class="muted d-next">Prochain défi dans ${untilNext(i.nextAt)}</p>
     </div>`;
   }
@@ -118,7 +118,7 @@ function dailyBody() {
       </ul>
       ${streak ? `<span class="d-streak">${ico('flame')} Série en cours : ${streak} jour${streak > 1 ? 's' : ''}</span>` : ''}
     </div>
-    ${i.account ? '' : `<p class="sh-note">${account.cfg?.enabled ? 'En invité, ton score reste sur cet appareil. <button class="link" data-action="sheet" data-value="name">Connecte-toi</button> pour le classement du jour et ta série.' : 'Ton score reste sur cet appareil.'}</p>`}
+    ${i.account ? '' : `<p class="sh-note">${account.cfg?.enabled ? 'En invité, ton score reste sur cet appareil. <button class="link" data-action="sheet" data-value="login">Connecte-toi</button> pour le classement du jour et ta série.' : 'Ton score reste sur cet appareil.'}</p>`}
     <button class="btn primary big" data-action="dailystart">C’est parti !</button>
   </div>`;
 }

@@ -74,7 +74,7 @@ function potesBody() {
       <button class="btn primary big" data-action="deficreate" ${potes.busy ? 'disabled' : ''}>Créer le défi</button>
       <p class="opt-hint">Tes potes ont ${o.days} jours pour le jouer, une seule fois chacun. Les mêmes questions pour tout le monde.</p>
     </section>`
-    : `<p class="sh-note"><button class="link" data-action="sheet" data-value="name">Connecte-toi</button> pour créer un défi. Sans compte, tu peux jouer ceux qu’on t’envoie.</p>`;
+    : `<p class="sh-note"><button class="link" data-action="sheet" data-value="login">Connecte-toi</button> pour créer un défi. Sans compte, tu peux jouer ceux qu’on t’envoie.</p>`;
   const list = potes.list;
   return `<div class="d-sheet p-sheet">
     ${create}

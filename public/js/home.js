@@ -98,7 +98,7 @@ function coteCard() {
   if (!account.user) {
     return `<section class="cote cote-guest"><div class="cote-left"><div class="cote-main"><span class="cote-l">Ma cote</span><b class="cote-n">Pas de cote</b>
       <small>${account.cfg?.enabled ? 'Connecte-toi pour en avoir une et apparaître au classement.' : 'Les invités ne sont pas classés.'}</small></div>
-      ${account.cfg?.enabled ? '<button class="btn primary" data-action="sheet" data-value="name">Se connecter</button>' : ''}${rk}</div>${rankPreview()}</section>`;
+      ${account.cfg?.enabled ? '<button class="btn primary" data-action="sheet" data-value="login">Se connecter</button>' : ''}${rk}</div>${rankPreview()}</section>`;
   }
   loadHomeRating();
   const c = coteCache();
@@ -212,6 +212,7 @@ function playersList(host) {
 /** Pages (« page: true », plein écran sur téléphone) et panneaux du bas, par écran. */
 const SHEETS = {
   name: { phase: 'home', page: true, render: () => ({ title: 'Profil', body: profileBody() }) },
+  login: { phase: ['home', 'lobby', 'end'], render: () => ({ title: 'Se connecter', body: loginBody() }) },
   create: { phase: 'home', render: () => ({ title: 'Créer un salon', body: `
     <form class="sh-form" data-form="create">
       <label class="field"><span>Ton pseudo</span><input id="name" maxlength="16" autocomplete="nickname" placeholder="Ex : Camille" value="${esc(store.get(NAME_KEY) || '')}" enterkeyhint="go"></label>
@@ -267,7 +268,16 @@ const SHEETS = {
 /** Bloc « Compte » du profil : connexion facultative (Discord, Google), ou compte connecté. */
 const providerIcon = (p) => `<span class="acc-ico acc-${p}" aria-hidden="true">${p === 'discord' ? ico('gamepad') : 'G'}</span>`;
 /** Bouton « Se connecter » en haut à droite (accueil, salon), seulement pour un invité. */
-const loginTop = (sheet) => (!account.user && account.cfg?.enabled ? `<button class="login-top" data-action="sheet" data-value="${sheet}" aria-label="Se connecter" title="Se connecter">${ico('user')}</button>` : '');
+const loginTop = () => (!account.user && account.cfg?.enabled ? `<button class="login-top" data-action="sheet" data-value="login" aria-label="Se connecter" title="Se connecter">${ico('user')}</button>` : '');
+const loginButtons = () => `<div class="acc-btns">${account.cfg.providers.map((p) => `<button class="btn acc-btn acc-${p}" data-action="login" data-value="${p}">${providerIcon(p)}Continuer avec ${PROVIDER_LABEL[p] || p}</button>`).join('')}</div>`;
+const legalLinks = '<p class="sh-note small pf-links"><a href="/confidentialite" target="_blank" rel="noopener">Confidentialité</a> · <a href="/conditions" target="_blank" rel="noopener">Conditions</a></p>';
+/** Panneau « Se connecter » d'un invité : la connexion et rien d'autre (le reste est dans le menu de l'avatar). */
+function loginBody() {
+  return `<p class="sh-note">Pour garder ta cote et tes stats, et retrouver ton profil sur tous tes appareils. Sans compte, tu joues en invité, comme avant.</p>
+  ${loginButtons()}
+  ${state ? '<p class="sh-note small">Tu reviens dans ce salon juste après la connexion.</p>' : ''}
+  ${legalLinks}`;
+}
 
 /** Fenêtre « Image de profil » : galerie maison (emoji + couleur), photos des comptes reliés, initiale.
  *  Chaque choix est enregistré tout de suite ; « Valider » referme la fenêtre. */
@@ -328,7 +338,7 @@ function profileBody() {
     <p class="sh-note small">La suppression efface ton compte et ton profil, définitivement. Tu pourras toujours jouer en invité.</p>
   </div>` : `${accountBlock()}${state ? '<p class="sh-note small">Tu reviens dans ce salon juste après la connexion.</p>' : ''}`}
   <div class="sh-row"><span>Thème</span>${themeToggle()}</div>
-  <p class="sh-note small pf-links"><a href="/confidentialite" target="_blank" rel="noopener">Confidentialité</a> · <a href="/conditions" target="_blank" rel="noopener">Conditions</a></p>`;
+  ${legalLinks}`;
 }
 /** Profil : « Mon Steam » pour le mode « Ta bande ». Retenu sur l'appareil, et sur le compte si connecté. */
 function steamProfileBlock(u) {
@@ -361,6 +371,6 @@ function accountBlock() {
   return `<div class="acc">
     <h3>Compte <small>facultatif</small></h3>
     <p class="sh-note">Pour retrouver ton profil sur tous tes appareils et garder tes stats de parties. Sans compte, tu joues en invité, comme avant.</p>
-    <div class="acc-btns">${cfg.providers.map((p) => `<button class="btn acc-btn acc-${p}" data-action="login" data-value="${p}">${providerIcon(p)}Continuer avec ${PROVIDER_LABEL[p] || p}</button>`).join('')}</div>
+    ${loginButtons()}
   </div>`;
 }

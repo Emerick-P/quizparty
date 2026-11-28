@@ -33,7 +33,7 @@ function appBar(phase) {
       ${phase === 'home' && !state && homeTab() !== 'play' ? `<button class="ab-join" data-action="sheet" data-value="join" aria-label="Rejoindre un salon">${ico('users')}<span>Rejoindre</span></button>` : ''}
       ${phase === 'home' && !state ? `<button class="ab-prop" data-action="propose" aria-label="Proposer une question" title="Proposer une question">${ico('bulb')}</button>` : ''}
       ${solo ? '' : installTop(compact)}
-      ${chip}${solo ? '' : loginTop(inRoom ? 'account' : 'name')}
+      ${chip}${solo ? '' : loginTop()}
     </span>
   </div></header>`;
 }
@@ -57,7 +57,7 @@ function menuBody() {
     <div><b>${esc(name || 'Sans pseudo')}</b><small>${u ? `Compte ${esc(PROVIDER_LABEL[u.provider] || '')}` : 'Invité'}</small></div></div>
   <nav class="mn" role="menu">
     ${item(ico('user'), 'Profil', `data-action="sheet" data-value="${profile}" role="menuitem"`)}
-    ${u ? item(ico('chart'), 'Mes stats', 'data-action="mystats" role="menuitem"') : item(ico('chart'), 'Mes stats', `data-action="sheet" data-value="${profile}" role="menuitem"`, 'Connecte-toi')}
+    ${u ? item(ico('chart'), 'Mes stats', 'data-action="mystats" role="menuitem"') : item(ico('chart'), 'Mes stats', `data-action="sheet" data-value="${account.cfg?.enabled ? 'login' : profile}" role="menuitem"`, 'Connecte-toi')}
     ${item(ico('trophy'), 'Classement', 'data-action="ranking" role="menuitem"')}
     ${item(ico('bulb'), 'Proposer une question', 'data-action="propose" role="menuitem"')}
     ${STANDALONE ? '' : item(ico(appInstalled() ? 'check' : 'download'), appInstalled() ? 'App installée' : (TOUCH ? 'Installer l’app' : 'L’app sur ton téléphone'), 'data-action="getapp" role="menuitem"')}
@@ -89,14 +89,14 @@ function sheetHtml(name, under) {
     <div class="sh-body">${body}</div>
   </section>`;
 }
-const OVER = ['menu', 'look']; // fenêtres ouvertes par-dessus une page : à la fermeture, on revient à la page
+const OVER = ['menu', 'look', 'login']; // fenêtres ouvertes par-dessus une page : à la fermeture, on revient à la page
 function openSheet(name) {
   // Une page en remplace une autre : on garde la précédente, le bouton Retour y ramène
   const from = OVER.includes(ui.sheet) ? ui.base : ui.sheet;
   if (!OVER.includes(name) && from && from !== name && SHEETS[from]?.page) ui.trail.push(from);
   const seen = ui.trail.indexOf(name);
   if (seen >= 0) ui.trail.length = seen; // déjà visitée : on revient en arrière plutôt que d'empiler
-  ui.base = OVER.includes(name) && ui.sheet && SHEETS[ui.sheet]?.page ? ui.sheet : null;
+  ui.base = OVER.includes(name) && SHEETS[from]?.page ? from : null; // from : aussi la page sous le menu
   ui.sheet = name;
   if (name === 'daily') loadDaily(); // résultat et classement à jour
   render();
