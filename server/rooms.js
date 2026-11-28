@@ -210,7 +210,7 @@ export class RoomManager {
       pushLimit();
       await this.push.off(subscription);
     });
-    on('live:mine', async () => ({ ok: true, results: await this.live.mine(socket.data.user?.id ?? null) }));
+    on('live:mine', async ({ name } = {}) => ({ ok: true, results: await this.live.mine(socket.data.user?.id ?? null, cleanName(name)) }));
     on('live:join', ({ name }) => {
       const n = cleanName(name);
       if (!n) throw new Error('Choisis un pseudo');

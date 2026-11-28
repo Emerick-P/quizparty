@@ -388,6 +388,23 @@ export class LiveRoom extends Room {
   }
 }
 
+/** Cases et jeton de partage d'un direct enregistré (game : ligne game_results, answers : ses réponses).
+ *  Vide tant que toutes les réponses ne sont pas en base. */
+function resultDetail(slot, game, answers, name) {
+  if (!slot || !game.rounds || answers.length < game.rounds) return {};
+  const rows = [...answers].sort((a, b) => a.round_index - b.round_index);
+  const { duration } = formatOf(slot.format);
+  const cells = rows.map((a) => cellOf({
+    kind: a.kind, correct: !!a.correct, points: a.points ?? 0, timeMs: a.time_ms ?? Infinity,
+    durationMs: duration * 1000 + (KINDS[a.kind]?.bonusMs?.({ input: a.input }) ?? 0),
+  }));
+  const share = scoreToken({
+    type: 'direct', id: publicSlot(slot).name, at: slot.startsAt, score: game.score, correct: game.correct, cells,
+    modes: rows.map((a) => modeOf({ mixPart: a.mode === 'mix' ? undefined : a.mode, kind: a.kind })), name,
+  });
+  return { grid: gridText(cells), share };
+}
+
 /** Les créneaux : salle d'attente ouverte à l'heure, questions tirées une fois, réveil du serveur. */
 export class Live {
   constructor(manager) {
@@ -447,14 +464,20 @@ export class Live {
     return { next: publicSlot(next, t), upcoming, today, program: weekProgram() };
   }
 
-  /** Mes directs d'aujourd'hui (compte connecté) : { id du créneau : { score, correct, rounds } }. Rien pour un invité. */
-  async mine(userId, t = Date.now()) {
+  /** Mes directs d'aujourd'hui (compte connecté) : { id du créneau : { score, correct, rounds, grid, share } }.
+   *  grid et share (cases et jeton de partage) sont refaits depuis les réponses enregistrées. Rien pour un invité. */
+  async mine(userId, name, t = Date.now()) {
     if (!userId || !stats.enabled) return {};
     const slots = slotsOf(dayOf(t));
     if (!slots.length) return {};
     const rows = await stats.gamesOf(userId, 'live', slots.map((s) => `live-${s.id}`));
+    const answers = await stats.answersOf(userId, rows.map((r) => r.id));
     const out = {};
-    for (const r of rows) out[String(r.session_id).replace(/^live-/, '')] = { score: r.score ?? 0, correct: r.correct ?? 0, rounds: r.rounds ?? 0 };
+    for (const r of rows) {
+      const id = String(r.session_id).replace(/^live-/, '');
+      const slot = slots.find((s) => s.id === id);
+      out[id] = { score: r.score ?? 0, correct: r.correct ?? 0, rounds: r.rounds ?? 0, ...resultDetail(slot, r, answers.filter((a) => a.game_id === r.id), name) };
+    }
     return out;
   }
 

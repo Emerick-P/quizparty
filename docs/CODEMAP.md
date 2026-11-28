@@ -56,10 +56,10 @@ Pages légales, ouvertes à tous : Google les lit avant d'autoriser
 
 esc, UPDATED, page, contactLine, privacyPage, termsPage, installLegal
 
-### server/live.js (483 l.)
+### server/live.js (506 l.)
 Quiz en direct, en solo : à heure fixe (heure de Paris), tout le monde reçoit les mêmes questions au même instant.
 
-LIVE_TZ, LIVE_OPEN_MS, LIVE_MAX_PLAYERS, LIVE_REVEAL_MS, VERSUS_NEIGHBOURS, NO_REPEAT, PARTS, LIVE_FORMATS, WEEK_SLOTS, DEFAULT_SLOTS, slotTable, partsFmt, parisParts, parisTime, hmOf, dayOf, addDay, WEEKDAYS, whenOf, TEST_SLOT, eventTable, slotsOf, weekProgram, nextSlot, publicSlot, formatOf, buildLive, shuffled, hasChoices, LiveRoom, Live
+LIVE_TZ, LIVE_OPEN_MS, LIVE_MAX_PLAYERS, LIVE_REVEAL_MS, VERSUS_NEIGHBOURS, NO_REPEAT, PARTS, LIVE_FORMATS, WEEK_SLOTS, DEFAULT_SLOTS, slotTable, partsFmt, parisParts, parisTime, hmOf, dayOf, addDay, WEEKDAYS, whenOf, TEST_SLOT, eventTable, slotsOf, weekProgram, nextSlot, publicSlot, formatOf, buildLive, shuffled, hasChoices, LiveRoom, resultDetail, Live
 
 LIVE_FORMATS : midi, soir, nuit, finale
 
@@ -99,7 +99,7 @@ Partage : aperçus des liens (balises Open Graph posées dans la page selon l'ad
 
 CACHE_MAX, LOOKUP_MS, MODE_CODES, KIND_MODES, CODE_MODES, CELL_CODES, CODE_CELLS, GRID_CELLS, secret, sign, modeOf, cellsOfGrid, scoreToken, readToken, parisWhen, headingOf, points, nameOr, withTimeout, describe, idOfQuery, esc, previewTags, installShare
 
-### server/stats.js (200 l.)
+### server/stats.js (211 l.)
 Stats des joueurs connectés (comptes Supabase).
 
 contentIndex, contentIdOf, INPUT_OF_KIND, answerRow, createStats, normalize, computeStats, stats
@@ -242,10 +242,10 @@ actions : tab, pickHue, pickLook
 
 SHEETS : name, login, create, join, live, bell, week, nfask, daily, defis, defi, getapp, tvinfo, games, settings, players, steam, scores, account, look, menu, stats, ranking, more
 
-### public/js/live.js (163 l.)
+### public/js/live.js (179 l.)
 Quiz en direct.
 
-live, liveTime, liveDay, LIVE_KEY, liveResult, loadLiveMine, loadLive, liveStrip, liveBody, liveResultBody, liveWait, liveEnd
+live, liveTime, liveDay, LIVE_KEY, liveName, liveText, liveResult, loadLiveMine, loadLive, liveStrip, liveBody, liveResultBody, liveWait, liveEnd
 
 actions : liveslot, livejoin, livehome
 

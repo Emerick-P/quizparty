@@ -9,7 +9,9 @@
 const live = { info: null, loading: false, timer: null, mine: null, focus: null };
 const liveTime = (t) => new Date(t).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
 const liveDay = (s) => s.when || ''; // « aujourd’hui », « demain », « samedi » : calculé par le serveur (heure de Paris)
-const LIVE_KEY = 'quizparty:live'; // invité : ses directs joués sur cet appareil, { id du créneau : { score, correct, rounds } }
+const LIVE_KEY = 'quizparty:live'; // invité : ses directs joués sur cet appareil, { id du créneau : { score, correct, rounds, grid, share } }
+const liveName = () => store.get(NAME_KEY) || account.user?.nickname || account.user?.name;
+const liveText = (name, score, live, share) => scoreText(name, score, `au direct « ${live} »`, resultLink('r', share));
 /** Mon résultat à un direct (null : pas joué). Compte : le serveur seul, le même sur tous ses appareils
  *  (undefined tant qu'il n'a pas répondu). Invité : ce que cet appareil a gardé. */
 function liveResult(id) {
@@ -19,9 +21,12 @@ function liveResult(id) {
 /** Mes directs du jour (compte reconnu par le serveur). Un résultat ne disparaît jamais : on complète. */
 async function loadLiveMine() {
   if (SCREEN || !account.ready) return;
-  const r = await send('live:mine');
+  const r = await send('live:mine', { name: liveName() });
   if (r.error || !account.ready) return;
-  live.mine = { ...live.mine, ...r.results };
+  // Complété entrée par entrée : le serveur peut répondre avant d'avoir les cases d'un direct tout juste fini
+  const all = { ...live.mine };
+  for (const [id, res] of Object.entries(r.results)) all[id] = { ...all[id], ...res };
+  live.mine = all;
   render();
 }
 async function loadLive() {
@@ -93,13 +98,24 @@ function liveBody() {
       <li><span class="grow">${esc(s.name)}<span class="sub">${esc(s.tagline)}</span></span><span class="pts">${s.when === 'aujourd’hui' ? '' : `${esc(s.when)} `}${liveTime(s.startsAt)}</span></li>`).join('')}</ul></div>` : ''}
   </div>`;
 }
-/** Un direct déjà parti : mon résultat s'il est fini, sinon « en cours ». */
+/** Un direct déjà parti : mon résultat s'il est fini (présenté comme celui du Défi du jour), sinon « en cours ». */
 function liveResultBody(n) {
   const r = n.status === 'done' ? liveResult(n.id) : null;
+  if (r) {
+    const next = live.info.upcoming.find((s) => s.startsAt > now());
+    return `<div class="d-sheet l-sheet">
+      <div class="d-result">
+        <small>${esc(n.name)} · ${liveTime(n.startsAt)} · ${r.correct}/${r.rounds} trouvées</small>
+        <b>${fmtPts(r.score)} <span>pts</span></b>
+        ${r.grid ? cellsHtml(gridCells(r.grid), 'big') : ''}
+      </div>
+      ${shareRow(liveText(liveName(), r.score, n.name, r.share), { token: r.share })}
+      ${next ? `<p class="muted d-next">Prochain direct : ${esc(next.name)}, ${liveDay(next)} à ${liveTime(next.startsAt)}</p>` : ''}
+    </div>`;
+  }
   return `<div class="d-sheet l-sheet">
     <div class="d-intro"><span class="d-num">${esc(n.name)} · ${liveDay(n)} à ${liveTime(n.startsAt)}</span><p class="muted">${esc(n.tagline)}</p></div>
     ${n.status === 'running' ? '<p class="muted">Ce direct est en cours : on ne peut plus y entrer. Rendez-vous au prochain !</p>'
-      : r ? `<div class="d-result"><small>${r.correct}/${r.rounds} trouvées</small><b>${fmtPts(r.score)} <span>pts</span></b></div>`
       : r === undefined ? '<p class="muted">Chargement…</p>'
       : `<p class="muted">Tu n’as pas joué ce direct.</p>${account.user ? '' : '<p class="sh-note">Avec un compte, tes directs sont gardés sur tous tes appareils.</p>'}`}
   </div>`;
@@ -123,7 +139,7 @@ function liveEnd() {
   const top = l.best != null && me && l.best > me.score ? `<p class="l-best">Meilleur score du direct : <b>${fmtPts(l.best)} pts</b></p>`
     : l.best != null && me?.score > 0 ? '<p class="l-best"><b>Meilleur score du direct !</b></p>' : '';
   if (me && l.id) { // l'accueil grise ce direct et montre mon résultat
-    const mine = { score: me.score ?? 0, correct: d.correct, rounds: d.rounds };
+    const mine = { score: me.score ?? 0, correct: d.correct, rounds: d.rounds, grid: d.grid, share: d.share };
     if (d.account) live.mine = { ...live.mine, [l.id]: mine }; // le serveur l'enregistre : affiché sans attendre
     else { // invité : gardé sur cet appareil
       const all = { ...(store.get(LIVE_KEY) || {}), [l.id]: mine };
@@ -131,7 +147,7 @@ function liveEnd() {
       store.set(LIVE_KEY, Object.fromEntries(keep.map((k) => [k, all[k]])));
     }
   }
-  const text = scoreText(me?.name, me?.score, `au direct « ${l.name} »`, resultLink('r', d.share));
+  const text = liveText(me?.name, me?.score, l.name, d.share);
   return `
     <main class="screen d-end">
       <div class="d-result">
@@ -146,7 +162,7 @@ function liveEnd() {
     </main>`;
 }
 actions.livejoin = async () => {
-  const name = store.get(NAME_KEY) || account.user?.nickname || account.user?.name;
+  const name = liveName();
   if (!name) { toast('Choisis d’abord ton pseudo'); return openSheet('name'); }
   unlockAudio();
   const res = await send('live:join', { name });

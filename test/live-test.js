@@ -5,7 +5,8 @@
 //   même si tout le monde a répondu ;
 // - chacun ne voit que lui (ni les autres joueurs, ni leur nombre, ni les compteurs de réponses) ;
 // - choix mélangés par joueur, réponse convertie côté serveur ; pas de Passer / Pause / Arrêter ;
-// - fin : score et meilleur score du direct ; reconnexion en cours de direct.
+// - fin : score et meilleur score du direct ; reconnexion en cours de direct ;
+// - compte : le résultat revu plus tard retrouve ses cases et son jeton de partage.
 // Usage : node test/live-test.js (inclus dans npm test)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -13,11 +14,15 @@ import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { io } from 'socket.io-client';
-import { parisTime, slotsOf } from '../server/live.js';
 
 const PORT = 3993;
 const URL = `http://localhost:${PORT}`;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'qp-live-'));
+// Stats sur fichiers locaux pour ce processus seulement (avant d'importer le serveur)
+Object.assign(process.env, { SUPABASE_URL: '', STATS_LOCAL: '1', SUBMISSIONS_DIR: path.join(tmp, 'stats') });
+const { parisTime, slotsOf, Live } = await import('../server/live.js');
+const { stats, answerRow } = await import('../server/stats.js');
+const { readToken } = await import('../server/share.js');
 
 // ---- Fonctions pures
 assert.equal(new Date(parisTime('2026-11-27', 12, 45)).toISOString(), '2026-11-27T11:45:00.000Z', 'hiver : UTC+1');
@@ -33,6 +38,28 @@ assert.ok(evs.find((s) => s.event)?.id.endsWith('-evt'), 'identifiant distinct')
 delete process.env.LIVE_EVENTS;
 assert.equal(slotsOf('2026-11-27').length, 3, 'sans LIVE_EVENTS : créneaux habituels');
 console.log('✓ heures de Paris et créneaux');
+
+// ---- Compte : un direct revu plus tard (cases et partage refaits depuis les réponses enregistrées)
+{
+  const t = parisTime('2026-11-27', 13, 30);
+  const s = slotsOf('2026-11-27')[0]; // Midi, 15 s par question
+  const rounds = [
+    [{ kind: 'qcm', mixPart: 'quiz' }, { correct: true, points: 900 }, 1000], // vite
+    [{ kind: 'qcm', mixPart: 'vraifaux' }, { correct: true, points: 600 }, 14_000], // lent
+    [{ kind: 'estimation', mixPart: 'estimation' }, { correct: true, points: 700 }, 9500], // vite grâce aux 5 s en plus
+    [{ kind: 'cover', mixPart: 'covers', input: 'choice' }, { correct: false, points: 0 }, 2000], // raté
+  ];
+  const answers = rounds.map(([round, result, timeMs], i) => answerRow({ round, roundIndex: i, mode: 'mix', answered: true, result: { ...result, timeMs } }));
+  await stats.recordGame({ userId: 'u1', source: 'live', sessionId: `live-${s.id}`, mode: 'live', score: 2200, answers });
+  const mine = (await Live.prototype.mine('u1', 'Max', t))[s.id];
+  assert.equal(mine.grid, '🟩🟨🟩🟥');
+  const shared = readToken(mine.share);
+  assert.deepEqual([shared.type, shared.name, shared.score, shared.correct, shared.at], ['direct', 'Max', 2200, 3, s.startsAt]);
+  assert.deepEqual(shared.modes, ['quiz', 'vraifaux', 'estimation', 'covers']);
+  delete process.env.STATS_LOCAL;
+  delete process.env.SUBMISSIONS_DIR;
+  console.log('✓ compte : cases et partage d’un direct revu');
+}
 
 // ---- Un créneau dans quelques secondes (heure de Paris, avec les secondes)
 const START_IN = 9000;

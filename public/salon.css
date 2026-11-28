@@ -386,7 +386,7 @@
 .d-cells.tile i { width: 11px; height: 11px; }
 .d-cells.xs { display: flex; gap: 2px; margin-top: 3px; }
 .d-cells.xs i { width: 8px; height: 8px; border-radius: 2px; }
-.d-cells.big { gap: 6px; justify-content: center; }
+.d-cells.big { gap: 6px; justify-content: center; flex-wrap: wrap; max-width: calc(10 * min(26px, 7.4vw) + 54px); } /* 10 par ligne : un direct en a 15 ou 20 */
 .d-cells.big i { width: min(26px, 7.4vw); height: min(26px, 7.4vw); border-radius: 5px; }
 .d-cells.prog { gap: 3px; }
 .d-cells.prog i { width: 9px; height: 9px; border-radius: 2px; }
