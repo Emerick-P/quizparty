@@ -43,7 +43,10 @@ async function accountSync() {
   let s = store.get(AUTH_KEY);
   account.ready = false;
   clearTimeout(account.timer);
-  if (!s?.access_token) { account.user = null; return; }
+  if (!s?.access_token) {
+    if (account.user) { send('auth:clear'); accountForget(); render(); } // déconnecté dans un autre onglet
+    return;
+  }
   if (s.expires_at * 1000 - Date.now() < 5 * 60_000 && s.refresh_token) {
     s = await accountRefresh(s);
     if (!s) return accountLost();
@@ -53,7 +56,7 @@ async function accountSync() {
   if (r.user) {
     account.user = r.user;
     account.ready = true; // le serveur connaît le compte : les requêtes de compte (cote, stats) peuvent partir
-    notifyAccountChanged(); // choix de notifications du compte (notify.js)
+    accountChanged();
     if (!state) { homeUi.at = 0; render(); }
     if (r.user.look != null) store.set(LOOK_KEY, r.user.look); // l'image du compte suit le joueur partout
     if (r.user.steam) store.set(STEAM_KEY, r.user.steam); // le profil Steam aussi
@@ -82,10 +85,28 @@ async function accountSync() {
 addEventListener('storage', (e) => {
   if (!SCREEN && e.key === AUTH_KEY && e.newValue && !account.user && socket.connected) accountSync();
 });
+/** Un compte est retenu sur l'appareil mais le serveur ne l'a pas (encore) reconnu : on attend accountChanged()
+ *  avant de demander « mes » résultats, sinon il répondrait comme à un invité. */
+const accountPending = () => !account.ready && !!store.get(AUTH_KEY);
+/** Le serveur vient de reconnaître le compte (arrivée, connexion, reconnexion) : ce qui en dépend est redemandé. */
+function accountChanged() {
+  potes.opts = potes.list = potes.info = null;
+  loadLiveMine();
+  loadDaily();
+  notifyAccountChanged(); // choix de notifications du compte (notify.js)
+}
+/** Déconnexion, session expirée, compte supprimé : plus rien du compte à l'écran. */
+function accountForget() {
+  account.user = null;
+  account.ready = false;
+  live.mine = daily.info = daily.board = null;
+  potes.opts = potes.list = potes.info = null;
+  loadDaily();
+}
 function accountLost() {
   store.del(AUTH_KEY);
-  account.user = null;
   send('auth:clear');
+  accountForget();
   notifyAccountChanged();
   toast('Session expirée : reconnecte-toi pour retrouver ton compte');
   render();
