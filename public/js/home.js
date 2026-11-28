@@ -75,8 +75,8 @@ function loadHomeRating() {
 }
 const ordinal = (n) => (n === 1 ? '1er' : `${n}e`);
 /**
- * Aperçu du classement dans la carte (large seulement) : ma place avec 2 joueurs au-dessus et 1 en dessous
- * (l'objectif est de monter) ; sans place (placement compris), le top 3 ; moins de 3 classés, une phrase.
+ * Aperçu du classement dans la carte (large seulement) : 4 joueurs, de préférence 2 au-dessus de moi et 1 en dessous
+ * (l'objectif est de monter) ; sans place (placement compris), le top 4 ; moins de 3 classés, une phrase.
  */
 function rankPreview() {
   const d = rankUi.data;
@@ -88,8 +88,8 @@ function rankPreview() {
       : mine === 0 ? 'Personne d’autre n’est classé ce mois-ci pour l’instant.' : 'Un seul joueur est classé ce mois-ci.';
     return `<div class="cote-board cote-alone"><p>${few} Invite tes potes à jouer !</p></div>`;
   }
-  const from = mine < 0 ? 0 : Math.max(0, mine - 2), to = mine < 0 ? 3 : Math.min(d.list.length, mine + 2);
-  const rows = d.list.slice(from, to).map((x, k) => [x, from + k]);
+  const from = Math.max(0, Math.min(mine - 2, n - 4)); // décalé en haut et en bas pour garder 4 lignes (mine = -1 : top 4)
+  const rows = d.list.slice(from, from + 4).map((x, k) => [x, from + k]);
   return `<ol class="cote-board">${rows.map(([x, i]) => `<li class="${i === mine ? 'me' : ''}"><span class="pos">${i + 1}</span>${rankAvatar(x)}<span class="grow">${esc(x.name)}</span><span class="pts">${fmtRating(x.rating)}</span></li>`).join('')}</ol>`;
 }
 /** Carte « Ma cote » : ma cote, ma place, la saison, et le classement juste dessous (c'est lié). */
