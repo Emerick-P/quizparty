@@ -7,13 +7,19 @@
  * (en local), elle change à chaque démarrage et les anciens liens retombent sur l'aperçu général.
  *
  * Les défis entre potes n'ont jamais de score dans leur aperçu : le classement reste caché tant qu'on n'a pas joué.
+ *
+ * Accroche : deux lettres dans le lien (?a=GB : disposition du lien général, puis phrase), tirées au moment du
+ * partage (public/js/partage.js). Elles passent dans l'adresse de l'image, qui reste donc la même ensuite. Un lien
+ * sans elles (adresse copiée à la main) reçoit un tirage à la lecture de la page. Titre et description ne bougent pas.
  */
 import crypto from 'node:crypto';
 import { APP_NAME } from './brand.js';
 import { dayKey } from './daily.js';
-import { HOOKS, drawable, inviteCard, homeCard, scoreCard, storyCard, toPng } from './share-card.js';
+import { HOOKS, LAYOUTS, drawable, inviteCard, homeCard, scoreCard, storyCard, toPng } from './share-card.js';
 
 const CACHE_MAX = 100; // images gardées en mémoire
+const PITCH = 'Quiz jeu vidéo gratuit, sans inscription.'; // fin de toutes les descriptions
+const DEFAULT_VARIANT = 'HA'; // image demandée sans accroche (ancien aperçu)
 const LOOKUP_MS = 1500; // la page ne doit jamais attendre la base plus longtemps
 const MODE_CODES = { quiz: 'q', vraifaux: 'v', estimation: 'e', covers: 'c', pitch: 'p', emoji: 'j', sounds: 's', bande: 'b', crossword: 'm' };
 const KIND_MODES = { qcm: 'quiz', typed: 'quiz', cover: 'covers', sound: 'sounds' };
@@ -24,6 +30,11 @@ const GRID_CELLS = { '🟩': 'fast', '🟨': 'slow', '🟥': 'miss' };
 
 const secret = crypto.createHmac('sha256', process.env.SUPABASE_SECRET_KEY || crypto.randomBytes(32)).update('partage').digest();
 const sign = (body) => crypto.createHmac('sha256', secret).update(body).digest('base64url').slice(0, 12);
+
+const oneOf = (list) => list[crypto.randomInt(list.length)];
+const randomVariant = () => oneOf(LAYOUTS) + oneOf(Object.keys(HOOKS));
+/** L'accroche demandée par l'adresse, ou null si elle est absente ou bricolée. */
+const variantOf = (a) => (typeof a === 'string' && a.length === 2 && LAYOUTS.includes(a[0]) && Object.hasOwn(HOOKS, a[1]) ? a : null);
 
 /** Mode d'une manche, pour son icône. */
 export const modeOf = (round) => round?.mixPart ?? KIND_MODES[round?.kind] ?? round?.kind ?? 'quiz';
@@ -57,13 +68,10 @@ const headingOf = (r) => (r.type === 'jour' ? `Défi du jour n°${r.id}` : `Dire
 const points = (n) => `${new Intl.NumberFormat('fr-FR').format(n)} point${n > 1 ? 's' : ''}`;
 const nameOr = (name, fallback) => (name && drawable(name) ? name : fallback);
 
-/** Accroche d'un lien : tirée selon son identifiant, donc stable pour ce lien et différente d'un lien à l'autre. */
-const hookFor = (id) => crypto.createHash('sha256').update(String(id)).digest()[0] % HOOKS.length;
-const FREE = 'Quiz jeu vidéo gratuit, sans inscription.';
 const withTimeout = (p) => Promise.race([p, new Promise((resolve) => { setTimeout(resolve, LOOKUP_MS, null).unref(); })]).catch(() => null);
 
 /**
- * Ce qu'un lien doit montrer : { id (nom de l'image), title, description, card (dessin de l'aperçu) }.
+ * Ce qu'un lien doit montrer : { id (nom de l'image), title, description, card (dessin de l'aperçu, selon l'accroche) }.
  * id : 'accueil', 'jour', 'salon-ABCD', 'defi-XK7P2Q' ou un jeton de résultat.
  */
 async function describe(id, rooms) {
@@ -76,12 +84,12 @@ async function describe(id, rooms) {
       id,
       result,
       title: who ? `${who} a fait ${points(result.score)}` : `${points(result.score)} à battre`,
-      description: `${heading} : ${found}. À toi de faire mieux. ${FREE}`,
-      card: () => scoreCard({
+      description: `${heading} : ${found}. ${PITCH}`,
+      card: (v) => scoreCard({
         ...result,
+        hook: v[1],
         title: result.type === 'jour' ? ['Défi', `du jour n°${result.id}`] : ['Direct', result.id],
-        lines: [who ? `${who} : ${found}` : found, 'Fais mieux !'],
-        hook: hookFor(id),
+        lines: [who ? `${who} : ${found}` : found, 'Tu fais mieux ?'],
       }),
     };
   }
@@ -90,15 +98,15 @@ async function describe(id, rooms) {
     return {
       id: number ? `jour-${number}` : 'jour',
       title: `Défi du jour${number ? ` n°${number}` : ''}`,
-      description: 'Le même quiz pour tout le monde, une seule tentative. Quiz jeu vidéo gratuit, sans inscription.',
-      card: () => inviteCard({ title: ['Le défi', 'du jour'], lines: ['Le même quiz pour tous', 'Une seule tentative'], label: 'Aujourd’hui', value: number ? `n°${number}` : '?', code: false, hook: hookFor('jour') }),
+      description: `Les mêmes questions pour tout le monde, une seule tentative. ${PITCH}`,
+      card: (v) => inviteCard({ hook: v[1], title: ['Le défi', 'du jour'], lines: ['Le même quiz pour tous', 'Une seule tentative'], label: 'Aujourd’hui', value: number ? `n°${number}` : '?', code: false }),
     };
   }
   const daily = /^jour-(\d{1,6})$/.exec(id);
   if (daily) {
     return {
       id,
-      card: () => inviteCard({ title: ['Le défi', 'du jour'], lines: ['Le même quiz pour tous', 'Une seule tentative'], label: 'Défi', value: `n°${daily[1]}`, code: false, hook: hookFor(id) }),
+      card: (v) => inviteCard({ hook: v[1], title: ['Le défi', 'du jour'], lines: ['Le même quiz pour tous', 'Une seule tentative'], label: 'Défi', value: `n°${daily[1]}`, code: false }),
     };
   }
   const room = /^salon-([A-Z]{4})$/.exec(id);
@@ -109,8 +117,8 @@ async function describe(id, rooms) {
       return {
         id,
         title: host ? `${host} t’invite à jouer` : 'Rejoins la partie',
-        description: `Salon ${r.code} : rejoins la partie depuis ton téléphone ou ton PC. ${FREE}`,
-        card: () => inviteCard({ title: host ? [host, 't’invite'] : ['Rejoins', 'la partie'], lines: ['Quiz jeu vidéo en direct', 'Sur ton téléphone ou ton PC'], label: 'Code du salon', value: r.code, hook: hookFor(id) }),
+        description: `Salon ${r.code} : rejoins la partie depuis ton téléphone ou ton PC. ${PITCH}`,
+        card: (v) => inviteCard({ hook: v[1], title: host ? [host, 't’invite'] : ['Rejoins', 'la partie'], lines: ['En direct, tous ensemble', 'Sur ton téléphone ou ton PC'], label: 'Code du salon', value: r.code }),
       };
     }
   }
@@ -124,20 +132,16 @@ async function describe(id, rooms) {
       return {
         id,
         title: closed ? `Le défi de ${by}` : `${by} te lance un défi`,
-        description: `${rules}, mode ${c.modeName}. ${closed ? 'Défi terminé : le classement est là.' : 'Une seule tentative.'} ${FREE}`,
-        card: () => inviteCard({ title: closed ? ['Le défi', `de ${by}`] : [by, 'te défie'], lines: [rules, `Mode ${c.modeName}`], label: 'Code du défi', value: c.id, hook: hookFor(id) }),
+        description: `${rules}, mode ${c.modeName}. ${closed ? 'Défi terminé : le classement est là.' : 'Une seule tentative.'} ${PITCH}`,
+        card: (v) => inviteCard({ hook: v[1], title: closed ? ['Le défi', `de ${by}`] : [by, 'te défie'], lines: [rules, `Mode ${c.modeName}`], label: 'Code du défi', value: c.id }),
       };
     }
   }
-  // Accueil : l'image change d'un chargement à l'autre (hasard) ; le texte reste le même
-  const variant = ['logo', 'quiz', 'plein'][crypto.randomInt(3)];
-  const hook = crypto.randomInt(HOOKS.length);
   return {
     id: 'accueil',
-    variant: `${variant}${hook}`,
     title: `${APP_NAME}, le quiz jeu vidéo entre amis`,
-    description: 'Tout le monde joue en même temps, sur son téléphone ou son PC. Questions, jaquettes, emojis et plus. Quiz jeu vidéo gratuit, sans inscription.',
-    card: () => homeCard({ variant, hook }),
+    description: `Tout le monde joue en même temps, sur son téléphone ou son PC. ${PITCH}`,
+    card: (v) => homeCard({ layout: v[0], hook: v[1] }),
   };
 }
 
@@ -157,7 +161,11 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 /** Balises à poser dans <head> pour l'adresse demandée. origin : adresse publique du site. */
 export async function previewTags(req, rooms, origin) {
   const p = await describe(idOfQuery(req.query), rooms);
-  const image = `${origin}/partage/apercu/${encodeURIComponent(p.id)}.png`;
+  const asked = variantOf(req.query.a);
+  const variant = asked ?? randomVariant();
+  const image = `${origin}/partage/apercu/${encodeURIComponent(p.id)}.png?a=${variant}`;
+  const url = new URL(`${origin}${req.originalUrl}`);
+  if (!asked) url.searchParams.set('a', variant); // certains lecteurs relisent cette adresse : même accroche
   const tags = [
     ['name', 'description', p.description],
     ['property', 'og:type', 'website'],
@@ -165,7 +173,7 @@ export async function previewTags(req, rooms, origin) {
     ['property', 'og:locale', 'fr_FR'],
     ['property', 'og:title', p.title],
     ['property', 'og:description', p.description],
-    ['property', 'og:url', `${origin}${req.originalUrl}`],
+    ['property', 'og:url', url.href],
     ['property', 'og:image', image],
     ['property', 'og:image:width', '1200'],
     ['property', 'og:image:height', '630'],
@@ -175,7 +183,7 @@ export async function previewTags(req, rooms, origin) {
   return tags.map(([attr, key, value]) => `  <meta ${attr}="${key}" content="${esc(value)}">\n`).join('');
 }
 
-/** Images : /partage/apercu/<id>.png (lien) et /partage/story/<jeton>.png (score à partager). */
+/** Images : /partage/apercu/<id>.png (lien) et /partage/story/<jeton>.png (score à partager), avec ?a=<accroche>. */
 export function installShare(app, { rooms, siteOrigin }) {
   const cache = new Map(); // clé → Promise<PNG>
   const cached = (key, make) => {
@@ -203,14 +211,17 @@ export function installShare(app, { rooms, siteOrigin }) {
     if (!file.endsWith('.png') || file.length > 500) return res.sendStatus(404);
     const p = await describe(file.slice(0, -4), rooms).catch(() => null);
     if (!p) return res.sendStatus(404);
-    // Salon et défi : le titre peut changer (nouvel hôte, défi terminé) ; l'image suit
-    return send(res, `apercu:${p.id}:${p.title ?? ''}:${p.variant ?? ''}`, () => toPng(p.card()), 3600);
+    const variant = variantOf(req.query.a) ?? DEFAULT_VARIANT;
+    // Seul le lien général a plusieurs dispositions. Salon et défi : le titre peut changer (nouvel hôte, défi terminé)
+    const drawn = p.id === 'accueil' ? variant : variant[1];
+    return send(res, `apercu:${p.id}:${p.title ?? ''}:${drawn}`, () => toPng(p.card(variant)), 3600);
   });
   app.get('/partage/story/:file', (req, res) => {
     const file = String(req.params.file);
     const result = file.endsWith('.png') && file.length <= 500 ? readToken(file.slice(0, -4)) : null;
     if (!result) return res.sendStatus(404);
     const site = new URL(siteOrigin(req)).host;
-    return send(res, `story:${site}:${file}`, () => toPng(storyCard({ ...result, heading: headingOf(result), site, hook: hookFor(file.slice(0, -4)) })), 86400);
+    const hook = (variantOf(req.query.a) ?? DEFAULT_VARIANT)[1];
+    return send(res, `story:${site}:${hook}:${file}`, () => toPng(storyCard({ ...result, hook, heading: headingOf(result), site })), 86400);
   });
 }

@@ -2,7 +2,8 @@
  * Dessin des images de partage « cartouche » : aperçu de lien (1200 × 630) et image de score en story
  * (1080 × 1920). Le SVG est construit ici puis converti en PNG par sharp.
  * Le texte est transformé en tracés (polices fournies par npm) : le rendu est le même sur le PC et sur Render,
- * qui n'a pas nos polices. Aucune image de jeu ni de tiers.
+ * qui n'a pas nos polices. Aucune image de jeu ni de tiers (la « jaquette » de l'accueil est un dessin inventé).
+ * Sous le nom, toujours une accroche (HOOKS, au choix) puis la ligne TAGLINE.
  */
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -29,6 +30,18 @@ const MODE_ICONS = {
   bande: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
   crossword: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
 };
+
+// ---------------------------------------------------------------- accroches
+/** Les accroches, coupées en deux lignes. La lettre est celle qui voyage dans le lien (share.js). */
+export const HOOKS = {
+  A: ['Tu penses connaître', 'les jeux vidéo ?'],
+  B: ['Qui connaît vraiment', 'ses classiques ?'],
+  C: ['Chacun croit tout', 'savoir. Prouvez-le.'],
+  D: ['Vos souvenirs de manette,', 'mis à l’épreuve.'],
+};
+/** Dispositions du lien général : E mini-question, G plein cadre, H logo seul. */
+export const LAYOUTS = ['E', 'G', 'H'];
+const TAGLINE = 'Quiz jeu vidéo · gratuit · sans inscription';
 
 // ---------------------------------------------------------------- texte
 const load = (file) => {
@@ -76,29 +89,19 @@ function text(str, x, y, size, { style = 'bold', fill = C.text, anchor = 'start'
   }
   return `<path d="${d}" fill="${fill}"/>`;
 }
+/** L'accroche sur ses deux lignes, à la même taille (réduite si la plus longue dépasse max). */
+function hookLines(hook, x, y, size, { max, style = 'bold' }) {
+  const lines = HOOKS[hook] ?? HOOKS.A;
+  const fit = Math.min(size, ...lines.map((t) => (size * max) / measure(glyphs(t, style), style, size)));
+  return lines.map((t, i) => text(t, x, y + i * size * 1.2, fit, { style })).join('');
+}
 const TRACK = -0.02; // interlettrage du nom dans le logo
+const logoPart = (part, size) => measure(glyphs(part, 'bold'), 'bold', size) + TRACK * size * [...part].length;
 /** Le nom : premier morceau clair, second citron. */
 function logo(x, y, size) {
-  const first = glyphs(LOGO[0], 'bold');
-  const w = measure(first, 'bold', size) + TRACK * size * first.length;
+  const w = logoPart(LOGO[0], size);
   return text(LOGO[0], x, y, size, { track: TRACK }) + text(LOGO[1], x + w, y, size, { fill: C.lime, track: TRACK });
 }
-
-// ---------------------------------------------------------------- accroches
-/** Les phrases sous le nom (coupées sur deux lignes pour les grandes cartes). Une est tirée par lien, voir share.js. */
-export const HOOKS = [
-  ['Tu penses connaître', 'les jeux vidéo ?'],
-  ['Qui connaît vraiment', 'ses classiques ?'],
-  ['Chacun croit tout savoir.', 'Prouvez-le.'],
-  ['Vos souvenirs de manette,', 'mis à l’épreuve.'],
-];
-/** Deuxième ligne, toujours la même : dit ce qu'est l'app et que l'essai ne coûte rien. */
-export const TAGLINE = 'Quiz jeu vidéo · gratuit · sans inscription';
-/** Jeux de la mini-question de l'accueil : des publics différents, noms seuls (aucune jaquette ni logo). */
-const HOME_GAMES = ['GTA 6', 'Pokémon', 'Street Fighter', 'World of Warcraft'];
-const KEY_COLORS = ['#ff6a47', '#4b8bff', '#ffbe2e', '#a066ff'];
-const KEY_FILLS = ['#4a2a24', '#22345a', '#4a3a1c', '#3a2a5a'];
-const hookOf = (hook) => HOOKS[hook] ?? HOOKS[0];
 
 // ---------------------------------------------------------------- mascotte
 let mascotParts = null;
@@ -123,12 +126,12 @@ function mascot(x, y, size, { outline = false } = {}) {
 }
 
 // ---------------------------------------------------------------- pièces
-/** La cartouche : coin haut droit coupé, crans de préhension en haut. */
-function cartridge(x, y, w, h, { lime = false, cut = 70, r = 30 } = {}) {
+/** La cartouche : coin haut droit coupé, crans de préhension en haut (grip). */
+function cartridge(x, y, w, h, { lime = false, cut = 70, r = 30, grip = true } = {}) {
   const d = `M${x + r} ${y}H${x + w - cut}L${x + w} ${y + cut}V${y + h - r}q0 ${r} ${-r} ${r}H${x + r}q${-r} 0 ${-r} ${-r}V${y + r}q0 ${-r} ${r} ${-r}z`;
   const pad = Math.round(w * 0.085);
   const bar = Math.round(w * 0.025);
-  const ridges = Array.from({ length: Math.floor((w * 0.68) / (bar * 2)) }, (_, i) =>
+  const ridges = Array.from({ length: grip ? Math.floor((w * 0.68) / (bar * 2)) : 0 }, (_, i) =>
     `<rect x="${x + pad + i * bar * 2}" y="${y + pad * 0.75}" width="${bar}" height="${Math.round(pad * 0.75)}"/>`).join('');
   return `<path d="${d}" fill="${lime ? C.lime : C.card}"${lime ? '' : ` stroke="${C.line}" stroke-width="3"`}/><g fill="${lime ? C.ink : C.line}">${ridges}</g>`;
 }
@@ -163,83 +166,89 @@ const svg = (w, h, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}
 const fmt = (n) => new Intl.NumberFormat('fr-FR').format(n);
 
 // ---------------------------------------------------------------- aperçus de liens (1200 × 630)
-/** Colonne de gauche : logo, accroche et sa ligne d'aide, titre sur deux lignes, précisions. */
-const left = (title, lines, hook) => logo(72, 92, 54)
-  + text(hookOf(hook).join(' '), 74, 142, 30, { style: 'semi', fill: C.text, max: 540 })
-  + text(TAGLINE, 74, 182, 21, { style: 'mono', fill: C.muted, max: 540 })
-  + title.map((t, i) => text(t, 68, 305 + i * 92, 84, { max: 520 })).join('')
-  + lines.map((t, i) => text(t, 72, 490 + i * 52, 36, { style: 'semi', fill: C.muted, max: 520 })).join('');
+/** Colonne de gauche : logo, accroche, puis le titre sur deux lignes et ses précisions. */
+const left = (hook, title, lines) => logo(72, 100, 54)
+  + hookLines(hook, 72, 162, 32, { max: 520, style: 'semi' })
+  + text(TAGLINE, 72, 242, 21, { style: 'mono', fill: C.muted, max: 520 })
+  + title.map((t, i) => text(t, 68, 345 + i * 84, 76, { max: 520 })).join('')
+  + lines.map((t, i) => text(t, 72, 500 + i * 46, 32, { style: 'semi', fill: C.muted, max: 520 })).join('');
 const RIGHT = { x: 640, y: 170, w: 490, h: 410 };
 /** La mascotte perchée sur la cartouche, tournée vers le titre. */
 const perched = (options) => mascot(RIGHT.x + 210, RIGHT.y - 167, 220, options);
 
 /** Invitation : cartouche citron avec un code (salon, défi entre potes) ou un numéro (Défi du jour). */
-export function inviteCard({ title, lines, label, value, code = true, hook }) {
+export function inviteCard({ hook, title, lines, label, value, code = true }) {
   const { x, y, w, h } = RIGHT;
-  return svg(1200, 630, left(title, lines, hook) + cartridge(x, y, w, h, { lime: true })
+  return svg(1200, 630, left(hook, title, lines) + cartridge(x, y, w, h, { lime: true })
     + text(label, x + w / 2, y + 185, 44, { style: 'semi', fill: C.ink, anchor: 'middle', max: w - 80 })
     + text(value, x + w / 2, y + 325, 130, { style: code ? 'mono' : 'bold', fill: C.ink, anchor: 'middle', max: w - 80 })
     + perched({ outline: true }));
 }
-/** Jaquette générique pixelisée : un soleil sur un horizon, aucun jeu réel. */
-function pixelArt(x, y, w, h, cols, rows, seed) {
-  const cw = w / cols;
-  const ch = h / rows;
-  let out = '';
-  for (let j = 0; j < rows; j++) {
-    for (let i = 0; i < cols; i++) {
-      const d = Math.hypot((i + 0.5) / cols - 0.46, (j + 0.5) / rows - 0.56) * rows;
-      let c = j < rows * 0.42 ? '#3b4cc0' : j < rows * 0.66 ? '#7a5cff' : '#2a2f5c';
-      if (d < rows * 0.27) c = '#ffbe2e';
-      if (d < rows * 0.15) c = '#ff6a47';
-      if (j > rows * 0.8 && (i + j) % 3 === 0) c = C.card;
-      if ((i * 7 + j * 13 + seed) % 11 === 0) c = C.lime;
-      out += `<rect x="${(x + i * cw).toFixed(1)}" y="${(y + j * ch).toFixed(1)}" width="${(cw + 0.6).toFixed(1)}" height="${(ch + 0.6).toFixed(1)}" fill="${c}"/>`;
-    }
-  }
-  return out;
+
+// « Jaquette » pixelisée : un dessin inventé, qui ne reprend aucun jeu (une lettre = une couleur)
+const PIXEL_COLORS = { b: '#3d4dbd', l: C.lime, p: '#7b5cff', n: '#2b2f5c', d: C.card, y: C.slow, o: C.miss };
+const PIXELS = [
+  'bbbbbbbbblbb', 'bbbblbbbbbbb', 'bbbbbbbbbblb', 'bbbbblbbbbbb', 'lbbbyyyybbbl', 'pppyyolyyppp',
+  'plpyooooyppp', 'pppyooolyppp', 'nnlyyooyynnn', 'nnnnyyyylnnn', 'nndlndnndnnd', 'ndnndnndnldn',
+];
+/** fade : opacité d'une rangée (0 en haut). */
+function pixelArt(x, y, w, h, fade = () => 1) {
+  const at = (from, size, i, n) => from + Math.round((i * size) / n);
+  return PIXELS.map((row, j) => {
+    const top = at(y, h, j, PIXELS.length);
+    const height = at(y, h, j + 1, PIXELS.length) - top;
+    const squares = [...row].map((c, i) => {
+      const from = at(x, w, i, row.length);
+      return `<rect x="${from}" y="${top}" width="${at(x, w, i + 1, row.length) - from}" height="${height}" fill="${PIXEL_COLORS[c]}"/>`;
+    });
+    return `<g opacity="${fade(j)}">${squares.join('')}</g>`;
+  }).join('');
 }
-/**
- * Accueil, trois présentations tirées au hasard (variant) :
- * 'logo' (le nom et la mascotte), 'quiz' (une mini-question à droite), 'plein' (la question remplit l'image).
- */
-export function homeCard({ variant = 'logo', hook = 0 }) {
-  const [a, b] = hookOf(hook);
-  if (variant === 'quiz') {
-    const x = 640; const y = 90; const w = 490; const h = 450;
-    const keys = HOME_GAMES.map((g, i) => {
-      const kx = x + 36 + (i % 2) * 215;
-      const ky = y + 318 + Math.floor(i / 2) * 58;
-      return `<rect x="${kx}" y="${ky}" width="203" height="50" rx="12" fill="${KEY_FILLS[i]}"/><rect x="${kx}" y="${ky + 44}" width="203" height="6" rx="3" fill="${KEY_COLORS[i]}"/>`
-        + `<rect x="${kx + 10}" y="${ky + 13}" width="24" height="24" rx="6" fill="${KEY_COLORS[i]}"/>`
-        + text('ABCD'[i], kx + 22, ky + 31, 17, { fill: C.ink, anchor: 'middle' })
-        + text(g, kx + 44, ky + 32, 20, { fill: C.text, max: 150 });
-    }).join('');
-    return svg(1200, 630, logo(72, 140, 66)
-      + text(a, 72, 290, 62, { max: 520 }) + text(b, 72, 362, 62, { max: 520 })
-      + text(TAGLINE, 74, 430, 22, { style: 'mono', fill: C.muted, max: 530 })
-      + cartridge(x, y, w, h, { cut: 56, r: 26 })
-      + text('C’est quel jeu ?', x + w / 2, y + 100, 44, { anchor: 'middle', max: w - 80 })
-      + pixelArt(x + 36, y + 126, w - 72, 172, 24, 9, 3) + keys);
-  }
-  if (variant === 'plein') {
-    return svg(1200, 630, pixelArt(0, 0, 1200, 630, 30, 16, 7)
-      + '<rect width="1200" height="630" fill="#141517" opacity="0.72"/>'
-      + logo(60, 100, 56)
-      + text('C’est quel jeu ?', 600, 330, 148, { anchor: 'middle', max: 1040 })
-      + text(`${a} ${b}`, 600, 420, 48, { style: 'semi', anchor: 'middle', max: 1040 })
-      + text(TAGLINE, 600, 560, 26, { style: 'mono', fill: C.muted, anchor: 'middle', max: 1040 })
-      + mascot(985, 435, 190));
-  }
-  return svg(1200, 630, logo(72, 250, 128)
-    + text(`${a} ${b}`, 76, 352, 50, { style: 'semi', fill: C.text, max: 620 })
-    + text(TAGLINE, 78, 418, 28, { style: 'mono', fill: C.muted, max: 620 })
-    + mascot(700, 60, 500));
+// Les quatre touches de la mini-question : nom, couleur (--c0…--c3 de public/plateau.css), fond teinté
+const ANSWERS = [['GTA 6', '#ff6a47', '#482a26'], ['Pokémon', '#4f8cff', '#23345a'], ['Street Fighter', '#ffbe2e', '#483a1d'], ['World of Warcraft', '#a46bff', '#392a57']];
+function answerKey(i, x, y, w, h) {
+  const [name, color, tint] = ANSWERS[i];
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="${color}"/>`
+    + `<rect x="${x}" y="${y}" width="${w}" height="${h - 5}" rx="13" fill="${tint}"/>`
+    + `<rect x="${x + 12}" y="${y + 11}" width="30" height="30" rx="8" fill="${color}"/>`
+    + text('ABCD'[i], x + 27, y + 33, 20, { fill: C.ink, anchor: 'middle' })
+    + text(name, x + 52, y + 33, 20, { style: 'semi', max: w - 62 });
+}
+const HOME = {
+  // Mini-question : la partie en un coup d'œil, à droite
+  E: (hook) => {
+    const card = { x: 610, y: 122, w: 540, h: 466 };
+    const art = { x: card.x + 28, y: card.y + 84, w: card.w - 56, h: 200 };
+    const key = (art.w - 12) / 2;
+    return logo(72, 225, 80) + hookLines(hook, 72, 325, 44, { max: 500 })
+      + text(TAGLINE, 74, 450, 21, { style: 'mono', fill: C.muted, max: 510 })
+      + cartridge(card.x, card.y, card.w, card.h, { cut: 48, grip: false })
+      + text('C’est quel jeu ?', card.x + card.w / 2, card.y + 56, 36, { anchor: 'middle' })
+      + `<clipPath id="jaquette"><rect x="${art.x}" y="${art.y}" width="${art.w}" height="${art.h}" rx="14"/></clipPath>`
+      + `<g clip-path="url(#jaquette)">${pixelArt(art.x, art.y, art.w, art.h)}</g>`
+      + ANSWERS.map((_, i) => answerKey(i, art.x + (i % 2) * (key + 12), art.y + art.h + 18 + Math.floor(i / 2) * 66, key, 54)).join('')
+      + mascot(card.x + card.w - 218, 3, 160);
+  },
+  // Plein cadre : la question devient l'image, sur le dessin assombri
+  G: (hook) => pixelArt(0, 0, 1200, 630, (j) => (j < 8 ? 0.42 : 0.2))
+    + logo((1200 - logoPart(LOGO[0], 66) - logoPart(LOGO[1], 66)) / 2, 118, 66)
+    + text('C’est quel jeu ?', 600, 305, 132, { anchor: 'middle', max: 1080 })
+    + text((HOOKS[hook] ?? HOOKS.A).join(' '), 600, 405, 46, { style: 'semi', anchor: 'middle', max: 1080 })
+    + text(TAGLINE, 600, 480, 29, { style: 'mono', anchor: 'middle', max: 900 })
+    + mascot(1000, 438, 180, { outline: true }),
+  // Logo seul : le nom et l'accroche, la mascotte les lit (la bannière du logo)
+  H: (hook) => logo(72, 235, 88) + hookLines(hook, 72, 345, 52, { max: 650 })
+    + text(TAGLINE, 74, 488, 26, { style: 'mono', fill: C.muted, max: 650 })
+    + mascot(700, 60, 500),
+};
+/** Lien général du site. layout : E, G ou H. */
+export function homeCard({ layout, hook }) {
+  return svg(1200, 630, (HOME[layout] ?? HOME.H)(hook));
 }
 /** Résultat partagé : score et cases dans la cartouche. */
-export function scoreCard({ title, lines, score, cells, modes, hook }) {
+export function scoreCard({ hook, title, lines, score, cells, modes }) {
   const { x, y, w, h } = RIGHT;
-  return svg(1200, 630, left(title, lines, hook) + cartridge(x, y, w, h)
+  return svg(1200, 630, left(hook, title, lines) + cartridge(x, y, w, h)
     + text(fmt(score), x + w / 2, y + 195, 124, { style: 'mono', fill: C.lime, anchor: 'middle', max: w - 70 })
     + text(score > 1 ? 'points' : 'point', x + w / 2, y + 245, 34, { style: 'semi', fill: C.muted, anchor: 'middle' })
     + cellGrid(cells, modes, x + w / 2, y + 262, w - 90, 130)
@@ -248,19 +257,19 @@ export function scoreCard({ title, lines, score, cells, modes, hook }) {
 
 // ---------------------------------------------------------------- image de score en story (1080 × 1920)
 // Les 250 px du haut et du bas restent sans information utile : les applis y posent leurs boutons.
-export function storyCard({ heading, score, correct, rounds, cells, modes, site, hook }) {
-  return svg(1080, 1920, logo(80, 350, 108)
-    + text(hookOf(hook).join(' '), 84, 408, 38, { style: 'semi', fill: C.text, max: 600 })
-    + text(TAGLINE, 84, 446, 25, { style: 'mono', fill: C.muted, max: 600 })
-    + cartridge(70, 460, 940, 1035, { cut: 140, r: 40 })
-    + mascot(690, 224, 320)
-    + text(heading, 150, 685, 58, { style: 'semi', fill: C.muted, max: 780 })
-    + text(fmt(score), 140, 910, 220, { style: 'mono', fill: C.lime, max: 800 })
-    + text(`${score > 1 ? 'points' : 'point'}, ${correct} trouvée${correct > 1 ? 's' : ''} sur ${rounds}`, 150, 1008, 56, { style: 'semi', fill: C.muted, max: 780 })
-    + cellGrid(cells, modes, 540, 1050, 790, 400)
-    + `<rect x="100" y="1535" width="880" height="170" rx="36" fill="${C.lime}"/>`
+export function storyCard({ hook, heading, score, correct, rounds, cells, modes, site }) {
+  return svg(1080, 1920, logo(80, 320, 104)
+    + hookLines(hook, 82, 392, 40, { max: 620, style: 'semi' })
+    + text(TAGLINE, 82, 496, 27, { style: 'mono', fill: C.muted, max: 620 })
+    + cartridge(70, 535, 940, 975, { cut: 140, r: 40 })
+    + mascot(690, 299, 320)
+    + text(heading, 150, 750, 58, { style: 'semi', fill: C.muted, max: 780 })
+    + text(fmt(score), 140, 975, 220, { style: 'mono', fill: C.lime, max: 800 })
+    + text(`${score > 1 ? 'points' : 'point'}, ${correct} trouvée${correct > 1 ? 's' : ''} sur ${rounds}`, 150, 1070, 56, { style: 'semi', fill: C.muted, max: 780 })
+    + cellGrid(cells, modes, 540, 1100, 790, 370)
+    + `<rect x="100" y="1545" width="880" height="150" rx="36" fill="${C.lime}"/>`
     + text('Fais mieux que moi', 540, 1643, 68, { fill: C.ink, anchor: 'middle' })
-    + text(site, 540, 1790, 40, { style: 'mono', fill: C.muted, anchor: 'middle', max: 880 }));
+    + text(site, 540, 1775, 40, { style: 'mono', fill: C.muted, anchor: 'middle', max: 880 }));
 }
 
 let sharp = null;
