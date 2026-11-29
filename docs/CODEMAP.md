@@ -92,17 +92,21 @@ Pas de I ni O pour éviter les confusions avec 1 et 0
 
 ALPHABET, EMPTY_ROOM_TTL_MS, PUSH_SAVES_PER_MIN, REPORTS_PER_MIN, RoomManager
 
-### server/share-card.js (202 l.)
+### server/share-card.js (280 l.)
 Dessin des images de partage « cartouche » : aperçu de lien (1200 × 630) et image de score en story
 
-require, C, MODE_ICONS, load, fonts, fontsOf, SPACES, glyphs, drawable, advance, measure, text, TRACK, logo, mascotParts, mascotSource, mascot, cartridge, icon, cell, cellGrid, svg, fmt, left, RIGHT, perched, inviteCard, homeCard, scoreCard, storyCard, sharp, toPng
+require, C, MODE_ICONS, HOOKS, LAYOUTS, TAGLINE, load, fonts, fontsOf, SPACES, glyphs, drawable, advance, measure, text, hookLines, TRACK, logoPart, logo, mascotParts, mascotSource, mascot, cartridge, icon, cell, cellGrid, svg, fmt, left, RIGHT, perched, inviteCard, PIXEL_COLORS, PIXELS, pixelArt, ANSWERS, answerKey, HOME, homeCard, scoreCard, storyCard, sharp, toPng
 
 MODE_ICONS : quiz, vraifaux, estimation, covers, pitch, emoji, sounds, bande, crossword
 
-### server/share.js (209 l.)
+HOOKS : A, B, C, D
+
+HOME : E, G, H
+
+### server/share.js (228 l.)
 Partage : aperçus des liens (balises Open Graph posées dans la page selon l'adresse) et images dessinées
 
-CACHE_MAX, LOOKUP_MS, MODE_CODES, KIND_MODES, CODE_MODES, CELL_CODES, CODE_CELLS, GRID_CELLS, secret, sign, modeOf, cellsOfGrid, scoreToken, readToken, parisWhen, headingOf, points, nameOr, withTimeout, describe, idOfQuery, esc, previewTags, installShare
+CACHE_MAX, PITCH, DEFAULT_VARIANT, LOOKUP_MS, MODE_CODES, KIND_MODES, CODE_MODES, CELL_CODES, CODE_CELLS, GRID_CELLS, secret, sign, oneOf, randomVariant, variantOf, modeOf, cellsOfGrid, scoreToken, readToken, parisWhen, headingOf, points, nameOr, withTimeout, describe, idOfQuery, esc, previewTags, installShare
 
 ### server/stats.js (211 l.)
 Stats des joueurs connectés (comptes Supabase).
@@ -283,10 +287,10 @@ NOTIFY_KEY, NOTIFY_ASKED_KEY, NO_PREFS, notify, NOTIFY_OK, NOTIFY_IOS, notifySho
 
 actions : notifyset, notifyhere, notifyyes, notifyoff, notifybell, bell
 
-### public/js/partage.js (63 l.)
+### public/js/partage.js (71 l.)
 Partage : le même geste partout (Défi du jour, direct, défi entre potes, salon).
 
-scoreText, resultLink, shareRow, shareImages, shareImageFile
+scoreText, resultLink, randomLetter, hookCode, withHook, shareRow, shareImages, shareImageFile
 
 actions : partager, shareimage
 

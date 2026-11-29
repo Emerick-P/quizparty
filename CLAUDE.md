@@ -24,6 +24,8 @@ Client francophone : code, commentaires, textes et messages en français.
   Notifications des directs (`push.js`, côté client `notify.js` et `sw.js`) : facultatives aussi (clés `VAPID_*`).
   Partage (`share.js`, dessin dans `share-card.js`) : aperçus de liens posés dans la page selon l'adresse, images
   `/partage/…` dessinées à la demande, scores portés par un jeton signé. Jamais de score dans un défi entre potes.
+  Accroche tirée au moment du partage et portée par le lien (`?a=GB` : disposition E/G/H du lien général, phrase A à D) ;
+  titres et descriptions ne sont jamais tirés au hasard. Aucune vraie jaquette dans ces images.
   Un seul geste de partage partout (`public/js/partage.js`) : « Partager » (phrase courte + lien) et, pour un score,
   « Image » (l'image seule), jamais les deux ensemble.
 - **Nom de l'app** (« LoreBound ») : `server/brand.js`, seul endroit à changer ; les pages portent `%APP%` / `%LOGO%`,
