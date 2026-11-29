@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { MODES, KINDS, modeList, MIX_PARTS, MIX_INPUTS, allowed } from './games/index.js';
+import { isNear } from './games/near.js';
 import { emptyProgress, gridAt, VALIDATE_AT } from './games/crossword.js';
 import { pixLevels, PIX_COLS, PIX_PREFETCH_MS } from './games/cover.js';
 import { covers } from './images/index.js';
@@ -465,6 +466,7 @@ export class Room {
     r.id = `${this.roundIndex}-${shortId()}`;
     r.answers = new Map();
     r.misses = new Map(); // mauvaises tentatives, pour les manches à plusieurs essais
+    r.nearTold = new Set(); // joueurs qui ont déjà eu leur « Tu es proche » sur cette manche
     // Tout est exprimé en heures absolues du serveur : chaque client convertit avec son
     // décalage d'horloge, donc tout le monde voit la question et le chrono au même instant.
     r.startsAt = now + COUNTDOWN_MS;
@@ -656,7 +658,13 @@ export class Room {
       r.misses.set(playerId, misses);
       if (misses.length < maxTries) {
         this.broadcast(); // les autres voient l'essai raté dans la liste des joueurs
-        return { wrong: true, triesLeft: maxTries - misses.length };
+        const res = { wrong: true, triesLeft: maxTries - misses.length };
+        // « Tu es proche » : au seul auteur, et une fois par manche (pas de tâtonnement pour cerner la réponse)
+        if (!r.nearTold.has(playerId) && isNear(r, value)) {
+          r.nearTold.add(playerId);
+          res.near = true;
+        }
+        return res;
       }
     }
 

@@ -156,6 +156,10 @@ const STATUS_BADGE = {
 };
 
 /** Joueurs pendant la question : qui a répondu, ou qui a trouvé quand on tape le nom. */
+/** « Tu es proche » : affiché NEAR_MS sous la saisie quand le serveur juge l'essai raté près du but. */
+const NEAR_MS = 1200;
+let nearHint = null; // { roundId, until }
+
 /** Saisie libre avec plusieurs essais (titre de jeu ou réponse du quiz). */
 function guessBody(r, mine, placeholder) {
   if (mine !== null) {
@@ -164,11 +168,12 @@ function guessBody(r, mine, placeholder) {
     return `<div class="sent-box ${ok === false ? 'ko' : ''}">${title}<b>${esc(mine)}</b></div>`;
   }
   const left = r.tries - r.yourMisses;
+  const near = nearHint?.roundId === r.id && Date.now() < nearHint.until;
   return `<form class="guess" data-form="guess">
       <input id="guess-input" maxlength="60" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="${esc(placeholder)}" enterkeyhint="send">
       <button class="btn primary" type="submit">OK</button>
     </form>
-    <div class="tries" aria-label="${left} essais restants">${Array.from({ length: r.tries }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}<span class="muted">${left} essai${left > 1 ? 's' : ''}</span></div>
+    <div class="tries ${near ? 'near' : ''}" aria-label="${left} essais restants">${Array.from({ length: r.tries }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}<span class="muted">${left} essai${left > 1 ? 's' : ''}</span><b role="status">${near ? 'Tu es proche' : ''}</b></div>
     <p class="recall-hint muted"><kbd>↑</kbd> pour reprendre ta saisie précédente</p>`;
 }
 

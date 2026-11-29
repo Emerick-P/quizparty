@@ -82,7 +82,7 @@ Liste « Revoir les questions » de fin de partie : une ligne par manche (une pa
 
 challengeRepliesKey, parseJson, replyOf, wrongTexts, imageOf, crosswordItems, reviewItems
 
-### server/room.js (1059 l.)
+### server/room.js (1067 l.)
 
 
 COUNTDOWN_MS, REVEAL_MS, ANSWER_GRACE_MS, MAX_LATENCY_COMP_MS, LOBBY_REMOVE_AFTER_MS, HOST_HANDOFF_AFTER_MS, GUESSES_SHOWN, MAX_PLAYERS, SCREEN_GRACE_MS, OPTIONS, cleanName, shortId, Room
@@ -171,6 +171,11 @@ QUIZ_BUILD : quiz, vraifaux, estimation
 
 MODES : quiz, vraifaux, estimation, covers, pitch, emoji, sounds, crossword, mix, bande
 
+### server/games/near.js (90 l.)
+« Tu es proche » : une saisie libre refusée, mais près du but. Le résultat est un simple oui / non, envoyé
+
+COMMON, digits, words, compact, SERIES_NAMES, KNOWN, seriesIn, sharedWords, distance, typo, isNear
+
 ### server/games/pitch.js (28 l.)
 Pitch mal expliqué : le résumé tordu (mais exact) d'un jeu, en une ou deux phrases.
 
@@ -200,7 +205,7 @@ Sons du mode « Quel jeu fait ce bruit ? ».
 
 ROOT, FILE_RE, readJson, SoundLibrary, sounds
 
-### public/js/actions.js (250 l.)
+### public/js/actions.js (254 l.)
 Actions des boutons (data-action) : créer/rejoindre, répondre, réglages de l’hôte…
 
 getName, answer, copiedUntil, COPIED_MS, copyText, copyCode, actions
@@ -344,10 +349,10 @@ views
 
 views : tvpair, tvlobby, loading, home, lobby, countdown, question, reveal, end
 
-### public/js/widgets.js (229 l.)
+### public/js/widgets.js (234 l.)
 Morceaux d’écran partagés : pause, Steam, avatars, classements, liste des joueurs.
 
-isHost, pauseButton, pauseOverlay, gamePicture, aboutLine, steamHelpOpen, steamHelpOverlay, steamCard, LOOK_KEY, looks, photoOf, lookView, myLookRaw, myLook, lookOfName, avatar, myAvatar, sortedByScore, sortedByTotal, globalBoard, shownStatus, STATUS_BADGE, guessBody, roster, cwRoster
+isHost, pauseButton, pauseOverlay, gamePicture, aboutLine, steamHelpOpen, steamHelpOverlay, steamCard, LOOK_KEY, looks, photoOf, lookView, myLookRaw, myLook, lookOfName, avatar, myAvatar, sortedByScore, sortedByTotal, globalBoard, shownStatus, STATUS_BADGE, NEAR_MS, nearHint, guessBody, roster, cwRoster
 
 STATUS_BADGE : answered, found, missed
 

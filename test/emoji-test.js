@@ -209,7 +209,8 @@ try {
   const k = [...t].findIndex((c, j) => /[a-z]/.test(c) && /[a-z]/.test(t[j + 1] ?? '') && c !== t[j + 1]);
   const typo = t.slice(0, k) + t[k + 1] + t[k] + t.slice(k + 2);
   assert.deepEqual(await B.emit('game:answer', { roundId: r.id, answer: 'Nimportequoi' }), { wrong: true, triesLeft: 2 });
-  assert.deepEqual(await A.emit('game:answer', { roundId: r.id, answer: typo }), { wrong: true, triesLeft: 2 }, `« ${typo} » refusé pour « ${t} »`);
+  const { near: _near, ...w2 } = await A.emit('game:answer', { roundId: r.id, answer: typo }); // « Tu es proche » : voir near-test
+  assert.deepEqual(w2, { wrong: true, triesLeft: 2 }, `« ${typo} » refusé pour « ${t} »`);
   const plain = t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9 ]/g, '');
   assert.equal((await A.emit('game:answer', { roundId: r.id, answer: plain })).correct, true, `« ${plain} » accepté pour « ${t} »`);
   await B.emit('game:answer', { roundId: r.id, answer: 'Encore faux' });

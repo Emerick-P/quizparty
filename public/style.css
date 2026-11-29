@@ -291,6 +291,11 @@ h2 { font-family: var(--display); font-size: 1.15rem; font-weight: 600; display:
 .tries { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; font-size: .85rem; }
 .tries i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.15); }
 .tries i.on { background: var(--accent); }
+/* « Tu es proche » : prend la place de la ligne des essais un instant, sans rien décaler */
+.tries { position: relative; }
+.tries b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1rem; color: var(--accent-text); }
+.tries b:empty { display: none; }
+.tries.near > :not(b) { visibility: hidden; }
 .sent-box.ko b { color: var(--bad); }
 .cover-reveal { display: flex; gap: 14px; align-items: center; }
 .cover-reveal .cover-wrap { height: 150px; margin: 0; flex: none; }
