@@ -224,7 +224,7 @@ DEVICE_KEY, POTES_KEY, potes, potesDevice, potesRemember, potesLink, potesLeft, 
 
 actions : defis, defiset, deficreate, defiopen, defiplay, defihome
 
-### public/js/core.js (138 l.)
+### public/js/core.js (140 l.)
 Utilitaires partagés : $, esc, stockage local, thème, toast, code dans l’URL.
 
 app, esc, nf, hue, SHAPES, KIND_LABEL, kindLabel, LEVEL_LABEL, INPUT_LABEL, MIX_INPUT_LABEL, GUESS_KINDS, TYPED_KINDS, MODE_GROUPS, BRAND, APP_NAME, LOGO_HTML, ICONS, ico, MODE_ART, modeArt, store, SESSION_KEY, NAME_KEY, THEME_KEY, STEAM_KEY, AUTH_KEY, currentTheme, setTheme, themeToggle, emojiLine, toast, urlCode, setUrlCode
@@ -252,14 +252,14 @@ Appareil : écran télé (/tv), app installée (PWA), vibrations.
 
 SCREEN, TV_KEY, tv, controller, fullHint, STANDALONE, IOS, pwa, INSTALLED_KEY, INSTALLED_MSG, appInstalled, NOINSTALL_KEY, installTop, getAppBody, keepAwake, buzz, buzzedFor, buzzOnPhase
 
-### public/js/home.js (381 l.)
+### public/js/home.js (382 l.)
 Accueil et salon : pages, panneaux, profil, avatar.
 
 WIDE_MQ, wide, ui, modeGroups, bandeFeature, HOME_TABS, homeUi, homeTab, tabButtons, tabBar, barTabs, COTE_KEY, coteCache, rankIndex, saveCote, loadHomeRating, ordinal, rankPreview, coteCard, homeComp, homePlay, settingsTags, heroCard, settingsBody, playersList, SHEETS, providerIcon, loginTop, loginButtons, legalLinks, loginBody, lookUi, lookBody, profileBody, steamProfileBlock, accountBlock
 
 actions : tab, pickHue, pickLook
 
-SHEETS : name, login, create, join, live, bell, week, nfask, daily, defis, defi, revue, getapp, tvinfo, games, settings, howto, players, steam, scores, account, look, menu, stats, ranking, more
+SHEETS : name, login, create, join, live, bell, week, nfask, daily, defis, defi, revue, partage, getapp, tvinfo, games, settings, howto, players, steam, scores, account, look, menu, stats, ranking, more
 
 ### public/js/landing.js (128 l.)
 Écran d'accueil des nouveaux visiteurs, revu à la demande par « À propos » (menu).
@@ -304,12 +304,12 @@ NOTIFY_KEY, NOTIFY_ASKED_KEY, NO_PREFS, notify, NOTIFY_OK, NOTIFY_IOS, notifySho
 
 actions : notifyset, notifyhere, notifyyes, notifyoff, notifybell, bell
 
-### public/js/partage.js (71 l.)
+### public/js/partage.js (138 l.)
 Partage : le même geste partout (Défi du jour, direct, défi entre amis, salon).
 
-scoreText, resultLink, randomLetter, hookCode, withHook, shareRow, shareImages, shareImageFile
+scoreText, resultLink, randomLetter, hookCode, withHook, shareRow, sharing, shareParts, shareBody, shareImages, loadedImages, shareImageFile, dropShareImage, fileLink
 
-actions : partager, shareimage
+actions : partager, sharecopy, shareimage
 
 ### public/js/propose.js (123 l.)
 Panneau « Proposer » et saisie des réponses (rappel des essais avec ↑).

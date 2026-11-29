@@ -90,7 +90,7 @@ function sheetHtml(name, under) {
     <div class="sh-body">${body}</div>
   </section>`;
 }
-const OVER = ['menu', 'look', 'login']; // fenêtres ouvertes par-dessus une page : à la fermeture, on revient à la page
+const OVER = ['menu', 'look', 'login', 'partage']; // fenêtres ouvertes par-dessus une page : à la fermeture, on revient à la page
 function openSheet(name) {
   // Une page en remplace une autre : on garde la précédente, le bouton Retour y ramène
   const from = OVER.includes(ui.sheet) ? ui.base : ui.sheet;
