@@ -227,11 +227,21 @@ deploy/           installation et mise à jour sur une VM (install.sh, update.sh
 render.yaml       description du service Render
 ```
 
-## Signaler une question (hôte)
-Pendant une question ou sa correction, l'hôte a un bouton **⚑ Signaler** : la partie se met en pause pour
-tout le monde (chronos figés à la même heure serveur, réponses refusées, rien ne passe à la suite), puis
-l'hôte choisit le type de retour (réponse à accepter en plus, bonne réponse fausse, question à supprimer,
-autre) et ajoute un commentaire. « Envoyer et reprendre » relance la partie là où elle en était.
+## Pause, marque-page et « Revoir les questions »
+- **Pause (hôte)** : pendant une question ou sa correction, la partie se fige pour tout le monde (chronos à la
+  même heure serveur, réponses refusées, rien ne passe à la suite) jusqu'à « Reprendre ».
+- **Marque-page** : pendant une partie, chaque joueur peut marquer la question en coin d'écran. Rien ne
+  s'ouvre et rien n'est envoyé : la marque reste sur l'appareil.
+- **Revoir les questions** (fin de partie) : question, bonne réponse, sa réponse, mode ; les questions marquées
+  en tête. Une ligne se déplie (jaquette, emojis, image ; le son n'est pas rejoué) avec **Signaler** (réponse à
+  accepter en plus, bonne réponse fausse, question à supprimer, autre). Les deux premiers choix « accepter » et
+  « supprimer » sont réservés à l'admin.
+  - Salon : sur l'écran de résultat seulement.
+  - Défi entre potes : à tout moment une fois joué.
+  - Direct : tant que sa tuile est affichée (le jour même). Invité : sur l'appareil qui a joué.
+  - Défi du jour : ni marque-page, ni liste, ni signalement (anti-triche).
+
+Les retours sont ajoutés à `data/feedback.jsonl`
 Les retours sont ajoutés à `data/feedback.jsonl` (une ligne JSON par retour, avec la question complète et
 les réponses des joueurs ; non suivi par git). Lecture lisible : `npm run feedback`. Autre emplacement :
 variable `FEEDBACK_FILE`.

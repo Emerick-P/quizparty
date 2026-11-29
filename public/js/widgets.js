@@ -1,100 +1,27 @@
-// QuizParty — Morceaux d’écran partagés : pause, signalement, Steam, avatars, classements, liste des joueurs.
+// QuizParty — Morceaux d’écran partagés : pause, Steam, avatars, classements, liste des joueurs.
 // Script classique (pas un module) : les fichiers de public/js partagent leurs déclarations, voir CLAUDE.md.
 'use strict';
 
 // =====================================================================  vues
 const isHost = () => state && state.hostId === state.you;
 
-// =====================================================================  pause et retours de l'hôte
-// L'hôte peut figer la partie (⚑ Signaler) pour noter un souci sur la question : réponse à accepter en plus,
-// bonne réponse fausse, question à supprimer… Les retours sont enregistrés par le serveur (data/feedback.jsonl).
-// Tout joueur peut signaler une erreur (sans pause : la partie continue). Accepter une réponse ou supprimer
-// une question est réservé à l'admin (state.admin, décidé par le serveur).
-const report = { type: null, pausedAt: null, open: false, roundId: null };
-const REPORT_TYPES = [
-  ['accept', 'Accepter une autre réponse', true],
-  ['wrong', 'La bonne réponse est fausse', true],
-  ['remove', 'Question à supprimer', true],
-  ['other', 'Autre', true],
-];
-const PLAYER_TYPES = [
-  ['wrong', 'Erreur dans la question ou la réponse'],
-  ['other', 'Autre souci'],
-];
+// =====================================================================  pause de l'hôte
+const pauseButton = () => `<button class="btn small ghost" data-action="pause" title="Mettre la partie en pause">${ico('pause')} Pause</button>`;
 
-function reportButton() {
-  const n = state.round?.reported || 0;
-  return `<button class="btn small ghost report-btn" data-action="pause" title="Mettre en pause et signaler un souci sur cette question">${ico('flag')} Signaler${n ? ` <span class="count">${n}</span>` : ''}</button>`;
-}
-/** Correction, joueur qui n'est pas l'hôte : son bouton ⚑ (sans pause). Pas pendant la question : pas de place perdue. */
-const playerBar = (extra = '') => (state.phase === 'end' ? '' : `<div class="host-bar player-bar">${extra}<button class="btn small ghost report-btn" data-action="flag" title="Signaler une erreur sur cette question">${ico('flag')} Signaler</button></div>`);
-
-/** Manche à réponse tapée : on peut demander d'accepter une autre écriture. */
-function typedRound(r) {
-  return r.kind === 'typed' || (GUESS_KINDS.includes(r.kind) && r.input === 'text');
-}
-
-/** Réponses ratées des joueurs (à la correction), proposées en un clic comme « réponse à accepter ». */
-function missedAnswers() {
-  const rv = state.phase === 'reveal' ? state.reveal : null;
-  if (!rv) return [];
-  const seen = new Map();
-  const add = (t) => { const k = String(t ?? '').trim(); if (k && !seen.has(k.toLowerCase())) seen.set(k.toLowerCase(), k); };
-  for (const x of rv.results || []) if (!x.correct) { add(x.answerText); (x.guesses || []).forEach(add); }
-  for (const x of rv.missed || []) (x.guesses || []).forEach(add);
-  return [...seen.values()].slice(0, 12);
-}
-
+/** La pause fige le chrono de tout le monde, à la même heure serveur ; seul l'hôte reprend. */
 function pauseOverlay() {
   const p = state?.paused;
-  const r = state?.round;
-  if (!p || !r || !['countdown', 'question', 'reveal'].includes(state.phase)) return '';
-  if (report.pausedAt !== p.at) { report.pausedAt = p.at; report.type = null; }
-  if (!isHost()) {
-    return `<div class="pause-overlay"><div class="pause-card card">
-      <div class="pause-icon">${ico('pause')}</div>
-      <h2>Pause</h2>
-      <p class="muted">${esc(p.by || "L'hôte")} signale un souci sur cette question. Le chrono reprendra au même endroit pour tout le monde.</p>
-    </div></div>`;
-  }
-  return reportForm(r, true);
+  if (!p || !state.round || !['countdown', 'question', 'reveal'].includes(state.phase)) return '';
+  const host = isHost();
+  return `<div class="pause-overlay"><div class="pause-card card">
+    <div class="pause-icon">${ico('pause')}</div>
+    <h2>Pause</h2>
+    <p class="muted">${host ? 'La partie est en pause.' : `${esc(p.by || 'L\'hôte')} a mis la partie en pause.`} Le chrono reprendra au même endroit pour tout le monde.</p>
+    ${host ? '<button type="button" class="btn primary" data-action="resume">Reprendre</button>' : ''}
+  </div></div>`;
 }
 
-/** Joueur (ou hôte sans pause) : panneau ⚑ par-dessus le jeu, la partie continue pour les autres. */
-function flagOverlay() {
-  const r = state?.round;
-  if (!report.open) return '';
-  if (!r || r.id !== report.roundId || !['countdown', 'question', 'reveal'].includes(state.phase) || state.paused) { report.open = false; return ''; }
-  return reportForm(r, false);
-}
-
-function reportForm(r, paused) {
-  const types = state.admin ? REPORT_TYPES.filter(([id]) => id !== 'accept' || typedRound(r)) : PLAYER_TYPES;
-  if (report.type && !types.some(([id]) => id === report.type)) report.type = null;
-  const picks = report.type === 'accept' ? missedAnswers() : [];
-  return `<div class="pause-overlay ${paused ? '' : 'flag-overlay'}"><form class="pause-card card report" onsubmit="return false">
-    <h2>${paused ? 'Partie en pause' : 'Signaler un souci'}</h2>
-    <p class="muted small">${paused ? 'Le chrono est figé pour tout le monde. ' : 'La partie continue pendant ce temps. '}Qu'est-ce qui ne va pas avec cette question ?</p>
-    <div class="report-types">${types.map(([id, label]) => `<button type="button" class="rchip ${report.type === id ? 'sel' : ''}" data-action="reportType" data-value="${id}">${label}</button>`).join('')}</div>
-    <div class="report-fields" ${report.type ? '' : 'hidden'}>
-      <label class="field" ${report.type === 'accept' ? '' : 'hidden'}>Réponse à accepter
-        <input id="report-accept" maxlength="120" autocomplete="off" placeholder="Ex. : Zelda BOTW">
-      </label>
-      ${picks.length ? `<div class="report-picks"><span class="muted small">Réponses des joueurs :</span>${picks.map((t) => `<button type="button" class="rchip small" data-action="reportPick" data-value="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
-      <label class="field">${report.type === 'other' ? 'Le souci' : 'Commentaire (facultatif)'}
-        <textarea id="report-comment" maxlength="1000" rows="3" placeholder="${report.type === 'wrong' ? 'Ex. : la bonne réponse est…' : 'Précise si besoin'}"></textarea>
-      </label>
-    </div>
-    ${paused ? `<div class="report-actions">
-      <button type="button" class="btn primary" data-action="reportSend" data-resume="yes" ${report.type ? '' : 'disabled'}>Envoyer et reprendre</button>
-      <button type="button" class="btn ghost small" data-action="reportSend" data-resume="no" ${report.type ? '' : 'disabled'}>Envoyer, rester en pause</button>
-      <button type="button" class="link" data-action="resume">Reprendre sans signaler</button>
-    </div>` : `<div class="report-actions">
-      <button type="button" class="btn primary" data-action="reportSend" ${report.type ? '' : 'disabled'}>Envoyer</button>
-      <button type="button" class="link" data-action="flagclose">Annuler</button>
-    </div>`}
-  </form></div>`;
-}
+// ---- Ta bande (profils Steam)
 // ---- Ta bande (profils Steam)
 
 /** Image d'un jeu Steam (bannière de la boutique), cachée si elle ne charge pas. */

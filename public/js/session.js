@@ -91,6 +91,7 @@ const accountPending = () => !account.ready && !!store.get(AUTH_KEY);
 /** Le serveur vient de reconnaître le compte (arrivée, connexion, reconnexion) : ce qui en dépend est redemandé. */
 function accountChanged() {
   potes.opts = potes.list = potes.info = null;
+  forgetReview();
   loadLiveMine();
   loadDaily();
   notifyAccountChanged(); // choix de notifications du compte (notify.js)
@@ -101,6 +102,7 @@ function accountForget() {
   account.ready = false;
   live.mine = daily.info = daily.board = null;
   potes.opts = potes.list = potes.info = null;
+  forgetReview();
   loadDaily();
 }
 function accountLost() {

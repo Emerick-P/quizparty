@@ -100,6 +100,9 @@ function supabaseBackend(url, key) {
     async setMeta(key, value) {
       await call('POST', '/rest/v1/meta', { body: { key, value, updated_at: new Date().toISOString() }, headers: { Prefer: 'resolution=merge-duplicates' } });
     },
+    async delMeta(key) {
+      await call('DELETE', `/rest/v1/meta?key=eq.${encodeURIComponent(key)}`);
+    },
     /** Garde le projet éveillé (un projet gratuit se met en pause après 7 jours sans activité). */
     async ping() {
       await call('GET', `/rest/v1/submissions?select=id&limit=1`);
@@ -184,6 +187,10 @@ function localBackend(dir) {
     async setMeta(key, value) {
       fs.mkdirSync(dir, { recursive: true });
       write('meta', [...read('meta').filter((r) => r.key !== key), { key, value }]);
+    },
+    async delMeta(key) {
+      const rows = read('meta');
+      if (rows.some((r) => r.key === key)) write('meta', rows.filter((r) => r.key !== key));
     },
     async ping() {},
   };

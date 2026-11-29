@@ -110,6 +110,7 @@ function liveResultBody(n) {
         ${r.grid ? cellsHtml(gridCells(r.grid), 'big') : ''}
       </div>
       ${shareRow(liveText(liveName(), r.score, n.name, r.share), { token: r.share })}
+      ${account.user || liveList(n.id) ? reviewButton('live', n.id) : ''}
       ${next ? `<p class="muted d-next">Prochain direct : ${esc(next.name)}, ${liveDay(next)} à ${liveTime(next.startsAt)}</p>` : ''}
     </div>`;
   }
@@ -145,6 +146,7 @@ function liveEnd() {
       const all = { ...(store.get(LIVE_KEY) || {}), [l.id]: mine };
       const keep = Object.keys(all).sort().slice(-30);
       store.set(LIVE_KEY, Object.fromEntries(keep.map((k) => [k, all[k]])));
+      if (state.review) rememberLiveList(l.id, state.review);
     }
   }
   const text = liveText(me?.name, me?.score, l.name, d.share);
@@ -158,6 +160,7 @@ function liveEnd() {
       ${top}
       ${ratingEnd()}
       ${shareRow(text, { token: d.share })}
+      ${state.review?.length ? reviewButton('end') : ''}
       <button class="btn" data-action="livehome">Retour à l’accueil</button>
     </main>`;
 }

@@ -5,12 +5,14 @@ import { Room, cleanName } from './room.js';
 import { Daily, startDaily } from './daily.js';
 import { Live, LIVE_FORMATS } from './live.js';
 import { createPush } from './push.js';
+import { submitFeedback } from './feedback.js';
 import { Challenges, challengeModes, startChallenge, CHALLENGE_ROUNDS, CHALLENGE_DURATIONS, CHALLENGE_DEFAULTS, CHALLENGE_DAYS } from './challenges.js';
 
 // Pas de I ni O pour éviter les confusions avec 1 et 0
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const EMPTY_ROOM_TTL_MS = 10 * 60 * 1000;
 const PUSH_SAVES_PER_MIN = 40; // par connexion : large pour cocher des cases, étroit pour un robot
+const REPORTS_PER_MIN = 20; // signalements par connexion
 
 export class RoomManager {
   constructor(io, { auth } = {}) {
@@ -313,8 +315,39 @@ export class RoomManager {
     }));
     on('game:pause', hostOnly((room) => room.pause()));
     on('game:resume', hostOnly((room) => room.resume()));
-    // ⚑ Signaler : ouvert à tous les joueurs (seul l'hôte met la partie en pause)
-    on('game:report', inRoom((room, payload) => room.report(socket.data.playerId, payload)));
+    // Liste « Revoir les questions » d'un défi entre potes ou d'un direct, hors partie
+    // (celle d'une partie qui vient de finir arrive avec l'état du salon, voir Room.view)
+    on('review:get', async ({ type, id, device }) => {
+      const user = socket.data.user ?? null;
+      if (type === 'challenge') return { ok: true, admin: Room.accounts ? !!user?.admin : true, ...(await this.challenges.review(id, user, device, this.rooms)) };
+      if (type === 'live') return { ok: true, admin: !!user?.admin, ...(await this.live.review(id, user?.id)) };
+      throw new Error('Liste introuvable');
+    });
+    // Signaler : depuis la liste de fin seulement, ouvert à tous (« accepter » et « supprimer » : admin)
+    let reports = { since: 0, n: 0 };
+    on('review:report', async (payload) => {
+      if (Date.now() - reports.since > 60_000) reports = { since: Date.now(), n: 0 };
+      if (++reports.n > REPORTS_PER_MIN) throw new Error('Trop de signalements, attends une minute');
+      const { from, id, device } = payload; // from : d'où vient la question ; payload.type : le type de retour
+      if (from === 'room') {
+        const room = this.roomOf(socket);
+        if (!room) throw new Error("Tu n'es dans aucun salon");
+        return room.report(socket.data.playerId, payload);
+      }
+      const user = socket.data.user ?? null;
+      const i = Number(payload.round);
+      let rounds;
+      let mode = 'mix';
+      if (from === 'challenge') {
+        const { challenge } = await this.challenges.reviewable(id, user, device, this.rooms);
+        ({ rounds, mode } = challenge);
+      } else if (from === 'live') ({ rounds } = await this.live.finished(id));
+      if (!rounds?.[i]) throw new Error('Question introuvable');
+      return submitFeedback(payload, {
+        round: rounds[i], mode, phase: 'review', room: String(id), by: user?.nickname || user?.name || cleanName(payload.name),
+        userId: user?.id ?? null, admin: !!user?.admin, host: false,
+      }, Room.accounts ? !!user?.admin : from === 'challenge'); // sans comptes : le joueur d'un défi est son hôte
+    });
 
     on('steam:link', ({ profile }) => {
       const room = this.roomOf(socket);

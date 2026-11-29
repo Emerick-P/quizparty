@@ -3,6 +3,7 @@ import { Room } from './room.js';
 import { MODES, KINDS } from './games/index.js';
 import { covers } from './images/index.js';
 import { store } from './store.js';
+import { replyOf } from './review.js';
 import { stats, answerRow } from './stats.js';
 import { scoreToken, modeOf, cellsOfGrid } from './share.js';
 
@@ -68,7 +69,7 @@ const unavailable = (step) => (err) => {
 };
 
 /** Jaquettes : l'identifiant de l'image change quand le cache est refait (redémarrage de Render). */
-function refreshImages(round) {
+export function refreshImages(round) {
   if (!round.slug || !round.image?.url?.startsWith('/img/')) return round;
   const entry = covers.index?.[covers.key(round.slug)];
   if (entry?.status === 'ready') round.image = covers.publicImage(entry);
@@ -262,6 +263,11 @@ export class DailyRoom extends Room {
     this.nextRound();
   }
 
+  /** Ni liste de fin ni signalement : revoir les questions du jour aiderait les autres à tricher. */
+  get reviewable() {
+    return false;
+  }
+
   pause() { throw new Error('Pas de pause pendant le défi du jour'); }
   resume() {}
   updateSettings() { throw new Error('Le défi du jour a des réglages fixes'); }
@@ -290,6 +296,7 @@ export class DailyRoom extends Room {
     const res = this.reveal.results.find((x) => x.playerId === me?.id);
     this.log[this.roundIndex] = {
       row: answerRow({ round: r, roundIndex: this.roundIndex, mode: 'mix', answered: !!res, result: res }),
+      reply: replyOf(r, me?.id), // gardée pour la liste de fin (défis entre potes seulement)
       kind: r.kind,
       mode: r.mixPart ?? r.kind,
       input: r.input ?? (r.kind === 'qcm' ? 'choice' : r.kind === 'estimation' ? 'text' : null),

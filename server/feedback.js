@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { store } from './store.js';
 
 /**
- * Retours des joueurs sur une question (bouton ⚑ Signaler pendant la partie).
+ * Retours des joueurs sur une question (bouton Signaler de la liste de fin de partie, voir review.js).
  *
  * Une ligne JSON par retour dans data/feedback.jsonl (ou FEEDBACK_FILE) : ajout seulement, jamais réécrit,
  * donc rien n'est perdu si le serveur s'arrête. Le fichier est sur le disque du serveur : sur le PC
@@ -63,6 +63,13 @@ export function makeFeedback({ type, accept, comment }, ctx) {
   };
   if (type === 'accept' && !entry.accept && !entry.comment) throw new Error('Écris la réponse à accepter');
   return entry;
+}
+
+/** Enregistre un retour. moderator : seul l'admin peut demander d'accepter une réponse ou de supprimer. */
+export function submitFeedback(payload, ctx, moderator) {
+  if (MODERATOR_TYPES.includes(payload.type) && !moderator) throw new Error("Réservé à l'admin");
+  const entry = feedback.add(makeFeedback(payload, ctx));
+  return { ok: true, id: entry.id };
 }
 
 export const feedback = {
