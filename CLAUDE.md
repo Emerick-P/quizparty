@@ -26,8 +26,9 @@ Client francophone : code, commentaires, textes et messages en français.
   `/partage/…` dessinées à la demande, scores portés par un jeton signé. Jamais de score dans un défi entre amis.
   Accroche tirée au moment du partage et portée par le lien (`?a=GB` : disposition E/G/H du lien général, phrase A à D) ;
   titres et descriptions ne sont jamais tirés au hasard. Aucune vraie jaquette dans ces images.
-  Un seul geste de partage partout (`public/js/partage.js`) : « Partager » (phrase courte + lien) et, pour un score,
-  « Image » (l'image seule), jamais les deux ensemble.
+  Un seul bouton « Partager » partout (`public/js/partage.js`). Écran tactile : feuille de partage du système avec
+  l'image du score, la phrase et le lien (phrase et lien seuls sans partage de fichiers). Ordinateur : fenêtre avec
+  aperçu de l'image, « Copier le lien », « Copier l'image », « Télécharger » et les plateformes.
 - **Nom de l'app** (« LoreBound ») : `server/brand.js`, seul endroit à changer ; les pages portent `%APP%` / `%LOGO%`,
   remplacés au service (`index.js`), et le client lit `APP_NAME`. Mascotte : `server/assets/mascotte.svg` (images de
   partage), à plat `public/mascotte.svg` (en-tête) ; icônes PNG dans `public/`. Les clés `quizparty:` ne changent pas.

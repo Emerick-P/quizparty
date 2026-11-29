@@ -119,14 +119,12 @@ function emojiLine(emojis, small = false) {
 }
 
 let toastTimer;
-/** link (facultatif) : un lien à toucher après le message, qui reste alors plus longtemps. */
-function toast(msg, link) {
+function toast(msg) {
   const el = $('#toast');
   el.textContent = msg;
-  if (link) el.append(' ', link);
   el.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.hidden = true; }, link ? 6000 : 2800);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 2800);
 }
 
 function urlCode() {

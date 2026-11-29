@@ -224,7 +224,7 @@ DEVICE_KEY, POTES_KEY, potes, potesDevice, potesRemember, potesLink, potesLeft, 
 
 actions : defis, defiset, deficreate, defiopen, defiplay, defihome
 
-### public/js/core.js (140 l.)
+### public/js/core.js (138 l.)
 Utilitaires partagés : $, esc, stockage local, thème, toast, code dans l’URL.
 
 app, esc, nf, hue, SHAPES, KIND_LABEL, kindLabel, LEVEL_LABEL, INPUT_LABEL, MIX_INPUT_LABEL, GUESS_KINDS, TYPED_KINDS, MODE_GROUPS, BRAND, APP_NAME, LOGO_HTML, ICONS, ico, MODE_ART, modeArt, store, SESSION_KEY, NAME_KEY, THEME_KEY, STEAM_KEY, AUTH_KEY, currentTheme, setTheme, themeToggle, emojiLine, toast, urlCode, setUrlCode
@@ -304,12 +304,14 @@ NOTIFY_KEY, NOTIFY_ASKED_KEY, NO_PREFS, notify, NOTIFY_OK, NOTIFY_IOS, notifySho
 
 actions : notifyset, notifyhere, notifyyes, notifyoff, notifybell, bell
 
-### public/js/partage.js (138 l.)
-Partage : le même geste partout (Défi du jour, direct, défi entre amis, salon).
+### public/js/partage.js (162 l.)
+Partage : un seul bouton « Partager », le même partout (Défi du jour, direct, défi entre amis, salon).
 
-scoreText, resultLink, randomLetter, hookCode, withHook, shareRow, sharing, shareParts, shareBody, shareImages, loadedImages, shareImageFile, dropShareImage, fileLink
+scoreText, resultLink, randomLetter, hookCode, withHook, shareRow, shareImages, shareImage, sendNative, sharing, openShare, shareParts, BRANDS, brand, shareBody, download
 
-actions : partager, sharecopy, shareimage
+actions : partager, sharecopy, shareimage, sharesave
+
+BRANDS : whatsapp, x, reddit, bluesky, discord, instagram
 
 ### public/js/propose.js (123 l.)
 Panneau « Proposer » et saisie des réponses (rappel des essais avec ↑).
