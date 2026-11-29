@@ -22,14 +22,13 @@ async function answer(value) {
     // Mauvais titre mais il reste des essais
     if (pending && pending.roundId === r.id) pending = null;
     if (state?.round?.id === r.id) state.round.yourMisses = r.tries - res.triesLeft;
-    if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
-    if (res.near) {
-      nearHint = { roundId: r.id, until: Date.now() + NEAR_MS };
-      setTimeout(render, NEAR_MS + 20); // il disparaît de lui-même
-    }
+    // res.full : la bonne réponse en abrégé, l'essai n'est pas perdu (pas de « Non ! »)
+    if (navigator.vibrate && !res.full) navigator.vibrate([40, 60, 40]);
+    if (res.near || res.full) showHint(r.id, res.full ? 'full' : 'near');
     render();
     const input = $('#guess-input');
     if (input) { input.value = ''; input.focus(); } // garde le clavier ouvert pour retenter
+    if (res.full) return;
     toast(`Non ! Encore ${res.triesLeft} essai${res.triesLeft > 1 ? 's' : ''}`);
     $('.guess')?.classList.add('shake');
     return;

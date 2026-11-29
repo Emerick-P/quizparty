@@ -156,25 +156,65 @@ const STATUS_BADGE = {
 };
 
 /** Joueurs pendant la question : qui a répondu, ou qui a trouvé quand on tape le nom. */
-/** « Tu es proche » : affiché NEAR_MS sous la saisie quand le serveur juge l'essai raté près du but. */
-const NEAR_MS = 1200;
-let nearHint = null; // { roundId, until }
+/**
+ * Indices sous la saisie, au seul auteur de l'essai : « Tu es proche » (essai raté près du but) ou la bonne
+ * réponse tapée en abrégé (« écris le nom complet »).
+ */
+const HINTS = { near: { text: 'Tu es proche', ms: 1200 }, full: { text: 'Oui, mais écris le nom complet', ms: 2600 } };
+let guessHint = null; // { roundId, kind, until }
+
+function showHint(roundId, kind) {
+  guessHint = { roundId, kind, until: Date.now() + HINTS[kind].ms };
+  setTimeout(render, HINTS[kind].ms + 20); // il disparaît de lui-même
+}
+
+/** Réponse tapée qui nomme un jeu ou une série : préfixe fixe dans la case de saisie. */
+const ASK_FIELD = { jeu: { prefix: 'Jeu :', label: 'Quel jeu ?' }, serie: { prefix: 'Série :', label: 'Quelle série ?' } };
+
+/** Bouton qui ouvre l'aide « Comment répondre » (salon et saisie). */
+const howtoLink = () => '<button type="button" class="howto-link" data-action="sheet" data-value="howto">Comment répondre ?</button>';
+
+/** Aide des réponses tapées : les mêmes règles que server/games/naming.js, near.js et fuzzy.js. */
+function howtoBody() {
+  return `<div class="howto">
+    <h3>La case dit ce qui est attendu</h3>
+    <p><b>Jeu :</b> un épisode précis. Sont acceptés :</p>
+    <ul>
+      <li>son titre, sans le sous-titre quand le numéro suffit (« Age of Empires 2 ») ;</li>
+      <li>son sous-titre seul, sauf si une suite le reprend (« Wild Hunt ») ;</li>
+      <li>son sigle courant (« WoW », « FF7 ») ou son surnom s’il n’y a qu’un jeu de ce nom (« Apex ») ;</li>
+      <li>pour un premier épisode, la licence suivie de « 1 » (« Halo 1 »).</li>
+    </ul>
+    <p>Le nom de la licence seul ne suffit pas, sauf si c’est le titre du jeu (« Portal »).</p>
+    <p><b>Série :</b> le nom de la licence suffit (« Zelda »).</p>
+    <p><b>Rien devant la case :</b> la réponse à la question, un nom ou un nombre.</p>
+    <h3>L’écriture</h3>
+    <p>Majuscules, accents, ponctuation, espaces et « The » ne comptent pas. « V » vaut « 5 ». Les fautes de frappe sont refusées.</p>
+    <h3>Les messages</h3>
+    <p><b>Tu es proche :</b> par exemple un autre épisode de la série, une partie du titre ou une petite faute.</p>
+    <p><b>Oui, mais écris le nom complet :</b> tu as trouvé, mais cette abréviation n’est pas acceptée. L’essai n’est pas compté.</p>
+    <p>Chaque message s’affiche une fois par question.</p>
+  </div>
+  <button class="btn primary" data-action="sheetclose">Compris</button>`;
+}
 
 /** Saisie libre avec plusieurs essais (titre de jeu ou réponse du quiz). */
-function guessBody(r, mine, placeholder) {
+function guessBody(r, mine) {
   if (mine !== null) {
     const ok = r.yourCorrect;
     const title = ok === false ? 'Plus d\'essais' : ok ? 'Trouvé !' : 'Vérification…';
     return `<div class="sent-box ${ok === false ? 'ko' : ''}">${title}<b>${esc(mine)}</b></div>`;
   }
   const left = r.tries - r.yourMisses;
-  const near = nearHint?.roundId === r.id && Date.now() < nearHint.until;
+  const hint = guessHint?.roundId === r.id && Date.now() < guessHint.until ? guessHint.kind : null;
+  const ask = ASK_FIELD[r.ask];
   return `<form class="guess" data-form="guess">
-      <input id="guess-input" maxlength="60" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="${esc(placeholder)}" enterkeyhint="send">
+      <span class="guess-field ${ask ? `ask-${r.ask}` : ''}">${ask ? `<span class="guess-ask" aria-hidden="true">${ask.prefix}</span>` : ''}<input id="guess-input" maxlength="60" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Ta réponse"${ask ? ` aria-label="${ask.label}"` : ''} enterkeyhint="send"></span>
       <button class="btn primary" type="submit">OK</button>
     </form>
-    <div class="tries ${near ? 'near' : ''}" aria-label="${left} essais restants">${Array.from({ length: r.tries }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}<span class="muted">${left} essai${left > 1 ? 's' : ''}</span><b role="status">${near ? 'Tu es proche' : ''}</b></div>
-    <p class="recall-hint muted"><kbd>↑</kbd> pour reprendre ta saisie précédente</p>`;
+    <div class="tries ${hint ? 'hint' : ''}" aria-label="${left} essais restants">${Array.from({ length: r.tries }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}<span class="muted">${left} essai${left > 1 ? 's' : ''}</span><b role="status">${hint ? HINTS[hint].text : ''}</b></div>
+    <p class="recall-hint muted"><kbd>↑</kbd> pour reprendre ta saisie précédente</p>
+    ${howtoLink()}`;
 }
 
 function roster(r) {

@@ -82,7 +82,7 @@ Liste « Revoir les questions » de fin de partie : une ligne par manche (une pa
 
 challengeRepliesKey, parseJson, replyOf, wrongTexts, imageOf, crosswordItems, reviewItems
 
-### server/room.js (1067 l.)
+### server/room.js (1077 l.)
 
 
 COUNTDOWN_MS, REVEAL_MS, ANSWER_GRACE_MS, MAX_LATENCY_COMP_MS, LOBBY_REMOVE_AFTER_MS, HOST_HANDOFF_AFTER_MS, GUESSES_SHOWN, MAX_PLAYERS, SCREEN_GRACE_MS, OPTIONS, cleanName, shortId, Room
@@ -153,15 +153,15 @@ Estimation : chacun propose un nombre, le plus proche gagne.
 
 RANK_POINTS, YEAR_SCALE, nf, formatNumber, formatValue
 
-### server/games/fuzzy.js (146 l.)
+### server/games/fuzzy.js (148 l.)
 Comparaison d'un titre tapé par un joueur avec les réponses acceptées.
 
 LEADING_ARTICLES, AND, ROMAN, tokensOf, normalize, keys, matches, EDITION, baseTitles, SHORTCUTS, NUMBERED_SUBTITLE, shortTitles, answersFor
 
-### server/games/index.js (621 l.)
+### server/games/index.js (610 l.)
 
 
-KINDS, shuffle, pick, makeQcm, makeTf, LEADING, makeTyped, TYPED, makeEstimation, acceptedAnswers, distractors, gameKey, avoidSkip, remember, buildCovers, coverUnavailable, GAME_BY_SLUG, buildPitches, emojiGame, emojiKey, EMOJI_ITEMS, EMOJI_SERIES_TITLES, EMOJI_SERIES_COUNT, emojiAnswers, buildEmojis, titleKey, soundAnswers, PLATFORMS, SOUND_PROMPT, buildSounds, soundsUnavailable, buildCrosswords, MIX_PARTS, QUIZ_PARTS, GUESS_BUILD, FIXED_INPUT, QUIZ_BUILD, spoilers, mentions, spread, MIX_INPUTS, mixPartsOf, buildMix, MODES, RESERVED_MODES, allowed, modeList
+KINDS, shuffle, pick, makeQcm, makeTf, LEADING, makeTyped, TYPED, makeEstimation, distractors, avoidSkip, remember, buildCovers, typedTitle, coverUnavailable, GAME_BY_SLUG, buildPitches, emojiGame, emojiKey, EMOJI_ITEMS, buildEmojis, titleKey, soundAsk, soundAnswers, PLATFORMS, SOUND_PROMPT, buildSounds, soundsUnavailable, buildCrosswords, MIX_PARTS, QUIZ_PARTS, GUESS_BUILD, FIXED_INPUT, QUIZ_BUILD, spoilers, mentions, spread, MIX_INPUTS, mixPartsOf, buildMix, MODES, RESERVED_MODES, allowed, modeList
 
 PLATFORMS : console, store, brand
 
@@ -171,7 +171,12 @@ QUIZ_BUILD : quiz, vraifaux, estimation
 
 MODES : quiz, vraifaux, estimation, covers, pitch, emoji, sounds, crossword, mix, bande
 
-### server/games/near.js (90 l.)
+### server/games/naming.js (110 l.)
+Réponses tapées : ce que la question demande, et ce qu'on accepte.
+
+ASK_PROMPT, askOf, gameKey, gameAnswers, BANK, seriesAnswers, MINOR, compact, initialsOf, INITIALS, WRITINGS, note, wantsFullName
+
+### server/games/near.js (91 l.)
 « Tu es proche » : une saisie libre refusée, mais près du but. Le résultat est un simple oui / non, envoyé
 
 COMMON, digits, words, compact, SERIES_NAMES, KNOWN, seriesIn, sharedWords, distance, typo, isNear
@@ -205,7 +210,7 @@ Sons du mode « Quel jeu fait ce bruit ? ».
 
 ROOT, FILE_RE, readJson, SoundLibrary, sounds
 
-### public/js/actions.js (254 l.)
+### public/js/actions.js (253 l.)
 Actions des boutons (data-action) : créer/rejoindre, répondre, réglages de l’hôte…
 
 getName, answer, copiedUntil, COPIED_MS, copyText, copyCode, actions
@@ -247,14 +252,14 @@ Appareil : écran télé (/tv), app installée (PWA), vibrations.
 
 SCREEN, TV_KEY, tv, controller, fullHint, STANDALONE, IOS, pwa, INSTALLED_KEY, INSTALLED_MSG, appInstalled, NOINSTALL_KEY, installTop, getAppBody, keepAwake, buzz, buzzedFor, buzzOnPhase
 
-### public/js/home.js (378 l.)
+### public/js/home.js (381 l.)
 Accueil et salon : pages, panneaux, profil, avatar.
 
 WIDE_MQ, wide, ui, modeGroups, bandeFeature, HOME_TABS, homeUi, homeTab, tabButtons, tabBar, barTabs, COTE_KEY, coteCache, rankIndex, saveCote, loadHomeRating, ordinal, rankPreview, coteCard, homeComp, homePlay, settingsTags, heroCard, settingsBody, playersList, SHEETS, providerIcon, loginTop, loginButtons, legalLinks, loginBody, lookUi, lookBody, profileBody, steamProfileBlock, accountBlock
 
 actions : tab, pickHue, pickLook
 
-SHEETS : name, login, create, join, live, bell, week, nfask, daily, defis, defi, revue, getapp, tvinfo, games, settings, players, steam, scores, account, look, menu, stats, ranking, more
+SHEETS : name, login, create, join, live, bell, week, nfask, daily, defis, defi, revue, getapp, tvinfo, games, settings, howto, players, steam, scores, account, look, menu, stats, ranking, more
 
 ### public/js/live.js (182 l.)
 Quiz en direct.
@@ -349,10 +354,10 @@ views
 
 views : tvpair, tvlobby, loading, home, lobby, countdown, question, reveal, end
 
-### public/js/widgets.js (234 l.)
+### public/js/widgets.js (274 l.)
 Morceaux d’écran partagés : pause, Steam, avatars, classements, liste des joueurs.
 
-isHost, pauseButton, pauseOverlay, gamePicture, aboutLine, steamHelpOpen, steamHelpOverlay, steamCard, LOOK_KEY, looks, photoOf, lookView, myLookRaw, myLook, lookOfName, avatar, myAvatar, sortedByScore, sortedByTotal, globalBoard, shownStatus, STATUS_BADGE, NEAR_MS, nearHint, guessBody, roster, cwRoster
+isHost, pauseButton, pauseOverlay, gamePicture, aboutLine, steamHelpOpen, steamHelpOverlay, steamCard, LOOK_KEY, looks, photoOf, lookView, myLookRaw, myLook, lookOfName, avatar, myAvatar, sortedByScore, sortedByTotal, globalBoard, shownStatus, STATUS_BADGE, HINTS, guessHint, showHint, ASK_FIELD, howtoLink, howtoBody, guessBody, roster, cwRoster
 
 STATUS_BADGE : answered, found, missed
 

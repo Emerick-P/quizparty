@@ -175,6 +175,7 @@ function settingsBody(host) {
           <p class="opt-hint">${settings.mixInput === 'mixed' ? 'Chaque manche tire au hasard : 4 choix (un seul essai) ou réponse tapée (3 essais, accents et majuscules ignorés).'
             : settings.mixInput === 'text' ? 'Tu tapes le titre du jeu ou la réponse exacte (accents et majuscules ignorés), 3 essais.'
             : 'Une proposition à choisir parmi 4, un seul essai.'} Vrai ou faux et Estimation ne changent pas.</p>
+          ${settings.mixInput === 'choice' ? '' : howtoLink()}
           <div class="opt mix-opt"><span>Jeux</span><div class="mix-parts">${options.mixParts.map((id) => {
             const m = options.modes.find((x) => x.id === id);
             const on = settings.mixParts.includes(id);
@@ -185,8 +186,9 @@ function settingsBody(host) {
           <p class="opt-hint">${settings.input === 'text'
             ? (settings.mode === 'quiz' ? 'Tu tapes la réponse exacte (accents et majuscules ignorés), 3 essais. Seulement les questions à réponse précise : un nom, un nombre…'
               : settings.mode === 'mix' ? 'Tu tapes le titre du jeu ou la réponse exacte (accents et majuscules ignorés), 3 essais. Vrai ou faux et Estimation ne changent pas.'
-              : 'Tu tapes le titre complet du jeu (accents et majuscules ignorés), 3 essais.')
-            : settings.mode === 'mix' ? 'Une proposition à choisir parmi 4, un seul essai. Vrai ou faux et Estimation ne changent pas.' : 'Une proposition à choisir parmi 4, un seul essai.'}</p>` : ''}
+              : 'Tu tapes le jeu ou la série demandés (accents et majuscules ignorés), 3 essais.')
+            : settings.mode === 'mix' ? 'Une proposition à choisir parmi 4, un seul essai. Vrai ou faux et Estimation ne changent pas.' : 'Une proposition à choisir parmi 4, un seul essai.'}</p>
+          ${settings.input === 'text' ? howtoLink() : ''}` : ''}
         ${current?.levels ? `<div class="opt"><span>Niveau</span>${seg('level', options.level, '', LEVEL_LABEL)}</div>
           ${settings.mode === 'mix' ? '<p class="opt-hint">Pour les manches Pitch mal expliqué et Le jeu en emojis.</p>' : ''}` : ''}
         ${current?.grids ? `<div class="opt"><span>Durée</span>${seg('rounds', options.rounds, ' min')}</div>
@@ -248,6 +250,7 @@ const SHEETS = {
     </div></div>`).join('') }) },
   settings: { phase: 'lobby', render: () => ({ title: 'Réglages', body: `<div class="lb-settings sh-settings">${settingsBody(isHost())}</div>
     <button class="btn primary" data-action="sheetclose">C’est bon</button>` }) },
+  howto: { phase: ['lobby', 'question'], render: () => ({ title: 'Comment répondre', body: howtoBody() }) },
   players: { phase: 'lobby', render: () => ({ title: `Joueurs · ${state.players.length}`, body: playersList(isHost()) }) },
   steam: { phase: 'lobby', render: () => ({ title: 'Ton Steam', body: steamCard() }) },
   scores: { phase: 'lobby', render: () => ({ title: 'Score global', body: globalBoard() }) },

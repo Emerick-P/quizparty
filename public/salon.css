@@ -20,6 +20,15 @@
 .sh-form > input:focus { outline: none; border-color: var(--ring); }
 .sh-note { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.45; }
 .sh-note.big { font-size: 1rem; color: var(--text); }
+/* « Comment répondre » : le bouton discret (salon, saisie) et le texte du panneau */
+.howto-link { align-self: center; display: block; margin: 4px auto 0; padding: 6px 10px; background: none; border: 0; cursor: pointer;
+  color: var(--muted); font: inherit; font-size: .82rem; text-decoration: underline; text-underline-offset: 3px; }
+.howto { display: flex; flex-direction: column; gap: 8px; color: var(--muted); font-size: .92rem; line-height: 1.45; text-align: left; }
+.howto h3 { margin: 8px 0 0; color: var(--text); font-family: var(--display); font-size: 1rem; }
+.howto h3:first-child { margin-top: 0; }
+.howto p, .howto ul { margin: 0; }
+.howto ul { padding-left: 18px; }
+.howto b { color: var(--text); }
 .sh-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; line-height: 1.4; }
 .sh-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-weight: 600; }
 .sh-body > .btn:not(.primary) { text-align: left; padding: 14px 16px; font-weight: 600; }

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { MODES, KINDS, modeList, MIX_PARTS, MIX_INPUTS, allowed } from './games/index.js';
 import { isNear } from './games/near.js';
+import { wantsFullName } from './games/naming.js';
 import { emptyProgress, gridAt, VALIDATE_AT } from './games/crossword.js';
 import { pixLevels, PIX_COLS, PIX_PREFETCH_MS } from './games/cover.js';
 import { covers } from './images/index.js';
@@ -467,6 +468,7 @@ export class Room {
     r.answers = new Map();
     r.misses = new Map(); // mauvaises tentatives, pour les manches à plusieurs essais
     r.nearTold = new Set(); // joueurs qui ont déjà eu leur « Tu es proche » sur cette manche
+    r.fullTold = new Set(); // … et leur « Oui, mais écris le nom complet »
     // Tout est exprimé en heures absolues du serveur : chaque client convertit avec son
     // décalage d'horloge, donc tout le monde voit la question et le chrono au même instant.
     r.startsAt = now + COUNTDOWN_MS;
@@ -654,6 +656,12 @@ export class Room {
     const maxTries = kind.tries?.(r) ?? 1;
     if (maxTries > 1 && !kind.isCorrect(r, value)) {
       const misses = r.misses.get(playerId) ?? [];
+      // Abréviation qui désigne la bonne réponse sans être acceptée : le joueur l'apprend et ne perd pas
+      // d'essai, une fois par manche (au-delà, c'est un essai raté comme un autre)
+      if (r.ask && !r.fullTold.has(playerId) && wantsFullName(r, value)) {
+        r.fullTold.add(playerId);
+        return { wrong: true, triesLeft: maxTries - misses.length, full: true };
+      }
       misses.push(value);
       r.misses.set(playerId, misses);
       if (misses.length < maxTries) {
@@ -1006,6 +1014,8 @@ export class Room {
             total: this.rounds.length,
             kind: r.kind,
             ...KINDS[r.kind].publicRound(r),
+            // Réponse tapée : la question demande un jeu ou une série (préfixe de la case de saisie)
+            ask: r.input === 'text' ? r.ask ?? null : null,
             // « Ta bande » : image du jeu et joueur concerné (il répond sans marquer)
             picture: r.picture ?? null,
             bande: r.bande ?? null, // type de question « Ta bande » (rarest, age…)

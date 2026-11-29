@@ -9,10 +9,12 @@
  *   et l'article français en tête (« Sims » = « Les Sims ») ;
  * - l'écriture des numéros et du « & » (« GTA 5 » = « GTA V », « Ratchet et Clank » = « Ratchet & Clank »).
  * Les éditions d'un même jeu acceptent aussi le titre de base (voir baseTitles), et les jeux de séries
- * iconiques leurs raccourcis usuels (« Zelda Breath of the Wild », « Isaac », « Skyrim » : voir shortTitles).
+ * iconiques leurs raccourcis usuels (« Zelda Breath of the Wild », « Skyrim » : voir shortTitles). Jamais le nom
+ * d'une licence à plusieurs épisodes seul.
  * Pas de faute de frappe, pas de réponse partielle : « Monster Hunter » ou « Monster Hunter Wilds »
- * ne passent pas pour « Monster Hunter: World ». Les sigles (GTA, WoW…) sont acceptés seulement s'ils
- * sont listés comme alias du jeu dans server/data/cover-games.js.
+ * ne passent pas pour « Monster Hunter: World ». Les sigles (GTA, WoW…) et les sous-titres seuls sont
+ * acceptés seulement s'ils sont listés dans les banques (champs aliases / short). Ce qu'une question accepte
+ * selon qu'elle demande le jeu ou la série : voir naming.js.
  */
 
 const LEADING_ARTICLES = new Set(['the', 'le', 'la', 'les', 'l']);
@@ -24,7 +26,7 @@ const ROMAN = Object.fromEntries(
     .filter(([r]) => r !== 'i'), // « I » seul reste une lettre (pronom anglais : « I Am Bread »)
 );
 
-function tokensOf(s, roman = true) {
+export function tokensOf(s, roman = true) {
   return String(s ?? '')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
@@ -104,7 +106,7 @@ export function baseTitles(title) {
  */
 const SHORTCUTS = [
   { re: /^the legend of zelda\s*[:\-–]?\s*/i, to: 'Zelda ', rest: true },
-  { re: /^the binding of isaac\b\s*/i, to: 'Isaac ' },
+  { re: /^the binding of isaac\b\s*/i, to: 'Isaac ', rest: true },
   { re: /^grand theft auto\s*[:\-–]?\s*/i, to: 'GTA ', rest: true },
   { re: /^final fantasy\s+/i, to: 'FF ', rest: true },
   { re: /^the elder scrolls\s+[ivx\d]+\s*:\s*/i, to: '', rest: true },
@@ -113,8 +115,8 @@ const SHORTCUTS = [
   { re: /^metal gear solid\b\s*/i, to: 'MGS ' },
   { re: /^red dead redemption\b\s*/i, to: 'RDR ', rest: true },
   { re: /^marvel'?s\s+/i, to: '', rest: true }, // « Spider-Man »
-  // Jeux connus par la première partie de leur titre seulement
-  { re: /^(sekiro|jak (?:and|&) daxter)\s*:.*$/i, to: '$1' },
+  // Seul jeu de ce nom, connu par la première partie de son titre
+  { re: /^(sekiro)\s*:.*$/i, to: '$1' },
 ];
 const NUMBERED_SUBTITLE = /^(.*?\S\s+(?:\d+|[ivx]+))\s*:\s*\S.*$/i;
 

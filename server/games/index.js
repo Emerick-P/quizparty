@@ -7,7 +7,8 @@ import typed from './typed.js';
 import emoji from './emoji.js';
 import sound from './sound.js';
 import crossword, { makeGrid } from './crossword.js';
-import { normalize, answersFor, baseTitles } from './fuzzy.js';
+import { normalize, answersFor } from './fuzzy.js';
+import { ASK_PROMPT, askOf, gameKey, gameAnswers, seriesAnswers } from './naming.js';
 import { buildBande, bandeUnavailable } from './bande.js';
 import { QCM, TRUE_FALSE, ESTIMATION } from '../data/questions.js';
 import { PITCHES } from '../data/pitches.js';
@@ -74,8 +75,12 @@ const LEADING = /^(l['’]\s*|(le|la|les|un|une|des|du|en)\s+)/i;
 const makeTyped = (q) => {
   const answer = q.choices[0];
   const extra = Array.isArray(q.typed) ? q.typed : [];
-  const accepted = [...new Set([answer, answer.replace(LEADING, ''), ...extra, ...extra.map((a) => a.replace(LEADING, ''))])];
-  return { kind: 'typed', input: 'text', prompt: q.q, answer, accepted, info: q.info };
+  const plain = [answer, answer.replace(LEADING, ''), ...extra, ...extra.map((a) => a.replace(LEADING, ''))];
+  // Réponse qui est un jeu ou une série (q.ask) : les mêmes écritures que dans les modes « Quel jeu ? »
+  const game = q.ask === 'jeu' ? COVER_GAMES.find((g) => normalize(g.title) === normalize(answer)) : null;
+  const named = q.ask === 'serie' ? seriesAnswers(answer) : q.ask === 'jeu' ? (game ? gameAnswers(game, ...extra) : answersFor(plain)) : [];
+  const accepted = [...new Set([...plain, ...named])];
+  return { kind: 'typed', input: 'text', prompt: q.q, answer, accepted, info: q.info, ...(q.ask ? { ask: q.ask } : {}) };
 };
 // Questions jouables en réponse tapée, avec leur position dans QCM (même clé « déjà posée » que le 4 choix)
 const TYPED = QCM.map((q, i) => ({ q, i })).filter((x) => x.q.typed);
@@ -83,16 +88,6 @@ const TYPED = QCM.map((q, i) => ({ q, i })).filter((x) => x.q.typed);
 const makeEstimation = (q) => ({ kind: 'estimation', prompt: q.q, unit: q.unit ?? '', year: !!q.year, answer: q.a, info: q.info });
 
 // ---- Jaquettes
-
-/**
- * Réponses acceptées en saisie libre : le titre complet, son nom chez IGDB, les alias listés
- * (sigles très connus, titre officiel en anglais ou en français, titre du jeu de base pour une
- * extension), le titre sans mention d'édition (Deluxe, Remastered, GOTY…) et les raccourcis usuels des
- * séries iconiques (voir fuzzy.js). Pas d'autre réponse partielle.
- */
-function acceptedAnswers(game, entry) {
-  return answersFor([game.title, ...(game.aliases ?? []), game.base, entry.name]);
-}
 
 /**
  * 3 mauvaises propositions, prises parmi les jeux d'époque proche (plus dur que du hasard pur).
@@ -124,11 +119,7 @@ function distractors(game, pool) {
   return out;
 }
 
-/**
- * Clé d'un jeu, sans mention d'édition : « Final Fantasy VII Remake » et « Final Fantasy VII » comptent pour
- * le même jeu, comme une extension et son jeu de base.
- */
-export const gameKey = (g) => normalize(g.base ?? baseTitles(g.title).at(-1) ?? g.title);
+export { gameKey };
 /** avoid : jeux (gameKey) déjà pris dans la partie, complété au fil des tirages (Mix). */
 const avoidSkip = (avoid, gameOf) => (avoid ? (q) => avoid.has(gameKey(gameOf(q))) : null);
 const remember = (avoid, rounds) => { if (avoid) for (const r of rounds) avoid.add(gameKey(r)); return rounds; };
@@ -152,10 +143,20 @@ function buildCovers(input, n, used, avoid = null) {
       round.choices = choices;
       round.correctIndex = choices.indexOf(game.title);
     } else {
-      round.accepted = acceptedAnswers(game, entry);
+      // Une jaquette, c'est toujours un épisode précis. entry.name : le titre chez IGDB, accepté aussi
+      round.ask = 'jeu';
+      round.prompt = ASK_PROMPT.jeu;
+      round.accepted = gameAnswers(game, entry.name);
     }
     return round;
   }));
+}
+
+/** Manche « Quel jeu ? » ou « Quelle série ? » à réponse tapée : ce qu'elle demande, son intitulé, ses réponses. */
+function typedTitle(round, game, ask) {
+  round.ask = ask;
+  round.prompt = ASK_PROMPT[ask];
+  round.accepted = ask === 'serie' ? [...new Set([...gameAnswers(game), ...seriesAnswers(game.title)])] : gameAnswers(game);
 }
 
 function coverUnavailable() {
@@ -200,7 +201,7 @@ function buildPitches(input, n, used, level = 'easy', avoid = null) {
       round.choices = choices;
       round.correctIndex = choices.indexOf(game.title);
     } else {
-      round.accepted = acceptedAnswers(game, {});
+      typedTitle(round, game, askOf(p, game.title));
     }
     return round;
   }));
@@ -212,26 +213,6 @@ function buildPitches(input, n, used, level = 'easy', avoid = null) {
 const emojiGame = (p) => (p.slug ? GAME_BY_SLUG.get(p.slug) : { slug: null, title: p.title, year: p.year, aliases: p.aliases });
 const emojiKey = (p) => p.slug ?? normalize(p.title).replace(/ /g, '-');
 const EMOJI_ITEMS = EMOJI_PUZZLES.filter((p) => (p.slug ? GAME_BY_SLUG.has(p.slug) : p.title && p.year));
-
-// Nombre de jeux par série (énigmes et liste des jaquettes) : le nom de la série n'est accepté que si le jeu
-// est le seul de sa série, sinon « Baldur's Gate » désignerait aussi bien le 1 que le 3
-const EMOJI_SERIES_TITLES = new Map();
-for (const g of [...EMOJI_ITEMS.map(emojiGame), ...COVER_GAMES]) {
-  const se = seriesOf(g.title);
-  if (se) EMOJI_SERIES_TITLES.set(se, (EMOJI_SERIES_TITLES.get(se) ?? new Set()).add(normalize(g.title)));
-}
-const EMOJI_SERIES_COUNT = new Map([...EMOJI_SERIES_TITLES].map(([se, t]) => [se, t.size]));
-
-/**
- * Réponses acceptées : celles des autres modes (règles strictes de fuzzy.js) et, si le jeu est le seul de sa
- * série dans la banque, le nom de la série (« Mario Kart » pour Mario Kart 8). Quand la banque a plusieurs
- * épisodes d'une série, chaque énigme contient un indice propre à son épisode (numéro, sous-titre).
- */
-export function emojiAnswers(game) {
-  const se = seriesOf(game.title);
-  const series = se && EMOJI_SERIES_COUNT.get(se) === 1 ? se.names : [];
-  return answersFor([game.title, ...(game.aliases ?? []), game.base, ...series]);
-}
 
 /**
  * Fausses propositions : jeux d'époque proche pris parmi les jeux des énigmes (en facile : des jeux faciles
@@ -271,7 +252,7 @@ function buildEmojis(input, n, used, level = 'easy', avoid = null) {
       round.choices = choices;
       round.correctIndex = choices.indexOf(game.title);
     } else {
-      round.accepted = emojiAnswers(game);
+      typedTitle(round, game, askOf(p, game.title));
     }
     return round;
   }));
@@ -283,13 +264,16 @@ const titleKey = (g) => normalize(g.title);
 // ---- Quel jeu fait ce bruit ?
 
 /**
- * Réponses acceptées pour un son : celles des autres modes (règles strictes de fuzzy.js), plus le nom de la
- * série quand le son est repris dans toute la série (la pièce de Mario, le « Hadouken ! »…) ou quand la
- * bonne réponse est la série elle-même, et les autres titres listés dans `also`.
+ * Ce que demande un son : la série quand il est repris dans toute la série (la pièce de Mario, le
+ * « Hadouken ! »…) ou quand la bonne réponse est la série elle-même, le jeu sinon. Rien pour les consoles,
+ * boutiques et marques.
  */
+export const soundAsk = (s) => (s.platform ? null : (s.series || s.seriesWide) && seriesOf(s.game.title) ? 'serie' : 'jeu');
+
+/** Réponses acceptées pour un son, selon ce qu'il demande, plus les autres titres listés dans `also`. */
 export function soundAnswers(s) {
-  const se = s.series || s.seriesWide ? seriesOf(s.game.title)?.names ?? [] : [];
-  return answersFor([s.game.title, ...(s.game.aliases ?? []), s.game.base, ...s.also, ...se]);
+  const se = soundAsk(s) === 'serie' ? seriesAnswers(s.game.title) : [];
+  return [...new Set([...gameAnswers(s.game, ...s.also), ...se])];
 }
 
 /**
@@ -360,6 +344,11 @@ function buildSounds(input, n, used, avoid = null) {
       round.choices = choices;
       round.correctIndex = choices.indexOf(game.title);
     } else {
+      const ask = soundAsk(s);
+      if (ask) {
+        round.ask = ask;
+        if (ask === 'serie') round.prompt = 'Quelle série fait ce bruit ?';
+      }
       round.accepted = soundAnswers(s);
     }
     return round;
