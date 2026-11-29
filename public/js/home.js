@@ -235,7 +235,7 @@ const SHEETS = {
   defi: { phase: 'home', page: true, render: () => ({ title: 'Défi entre amis', body: poteBody() }) },
   revue: { phase: ['home', 'end'], page: true, render: () => ({ title: 'Les questions', body: reviewBody() }) },
   partage: { phase: ['home', 'lobby', 'end'], render: () => ({ title: 'Partager', body: shareBody() }) },
-  getapp: { phase: ['home', 'lobby', 'end'],render: () => ({ title: TOUCH ? 'Installer l’app' : 'L’app sur ton téléphone', body: getAppBody() }) },
+  getapp: { phase: ['home', 'lobby', 'end'], render: () => ({ title: TOUCH ? 'Installer l’app' : 'L’app sur ton téléphone', body: getAppBody() }) },
   tvinfo: { phase: 'home', render: () => ({ title: 'Jouer sur la télé', body: `
     <ol class="sh-steps">
       <li><b>Crée un salon</b> sur ton téléphone.</li>
