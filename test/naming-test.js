@@ -80,7 +80,7 @@ for (const [title, guess] of [['Halo: Combat Evolved', 'Halo'], ["Professeur Lay
 ko(jeu('Portal 2'), 'Portal', 'Portal 1');
 ko(jeu('Halo 3'), 'Halo', 'Halo 1');
 ko(jeu('Hitman'), 'Hitman 1'); // celui des banques (2016) n'est pas le premier
-ko(jeu('Mortal Kombat'), 'Mortal Kombat 1'); // le titre du jeu de 2023
+ok(jeu('Mortal Kombat'), 'Mortal Kombat 1'); // celui de 1992, seul des banques
 ok(jeu("Tom Clancy's Rainbow Six Siege"), 'Rainbow Six Siege');
 for (const title of Object.keys(FIRST_EPISODES)) find(title); // pas de faute de frappe dans la liste
 ok(jeu('Call of Duty: Black Ops'), 'Black Ops 1', 'Call of Duty Black Ops');

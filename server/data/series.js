@@ -155,8 +155,8 @@ export const SERIES = [
   { re: /^gears\b/i, names: ['Gears of War', 'Gears'] },
 ];
 
-/** Titres où « titre 1 » désigne un autre jeu : le Hitman de 2016 (le premier est de 2000), Mortal Kombat 1 (2023). */
-export const NOT_NUMBER_ONE = new Set(['Hitman', 'Mortal Kombat']);
+/** Titres sans numéro qui ne sont pas des premiers épisodes : « titre 1 » désignerait un autre jeu (Hitman, 2000). */
+export const NOT_NUMBER_ONE = new Set(['Hitman']);
 
 /**
  * Premiers épisodes dont la licence ne porte pas le titre exact du jeu : titre dans les banques → ses noms.
