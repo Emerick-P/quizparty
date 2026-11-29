@@ -3,7 +3,8 @@
  *
  * - 'jeu'   : l'épisode précis. Valide si la saisie désigne ce jeu sans ambiguïté : titre, titre sans
  *             sous-titre quand le numéro suffit (« Age of Empires 2 »), sous-titre ou sigle listé dans la
- *             banque (champs aliases / short). Le nom de la série seul ne suffit pas.
+ *             banque (champs aliases / short). Le nom de la série seul ne suffit pas, sauf pour son premier
+ *             épisode (FIRST_EPISODES dans series.js : « Halo », « Halo 1 »).
  * - 'serie' : la licence suffit (nom ou sigle courant de series.js), un autre de ses épisodes aussi.
  *
  * Banques : `ask: 'jeu' | 'serie'`. Pitchs et emojis : sans `ask`, 'serie' si le jeu appartient à une série,
@@ -14,7 +15,7 @@
  * calculées ici ne servent qu'au message « Oui, mais écris le nom complet » (wantsFullName).
  */
 import { normalize, matches, answersFor, baseTitles, tokensOf } from './fuzzy.js';
-import { seriesOf } from '../data/series.js';
+import { seriesOf, FIRST_EPISODES } from '../data/series.js';
 import { COVER_GAMES } from '../data/cover-games.js';
 import { EMOJI_PUZZLES } from '../data/emojis.js';
 
@@ -31,8 +32,10 @@ export const askOf = (entry, title) => entry?.ask ?? (seriesOf(title) ? 'serie' 
 export const gameKey = (g) => normalize(g.base ?? baseTitles(g.title).at(-1) ?? g.title);
 
 /** Toutes les écritures qui désignent ce jeu précis. `more` : autres titres propres à la manche. */
-export const gameAnswers = (game, ...more) =>
-  answersFor([game.title, ...(game.aliases ?? []), ...(game.short ?? []), game.base, ...more]);
+export const gameAnswers = (game, ...more) => {
+  const first = (FIRST_EPISODES[game.title] ?? []).flatMap((n) => [n, `${n} 1`]);
+  return answersFor([game.title, ...(game.aliases ?? []), ...(game.short ?? []), game.base, ...first, ...more]);
+};
 
 /** Tous les jeux des banques : la liste des jaquettes et les jeux décrits dans les énigmes. */
 const BANK = [...COVER_GAMES, ...EMOJI_PUZZLES.filter((p) => !p.slug && p.title)];

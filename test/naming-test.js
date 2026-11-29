@@ -6,7 +6,7 @@ import { QCM } from '../server/data/questions.js';
 import { PITCHES } from '../server/data/pitches.js';
 import { EMOJI_PUZZLES } from '../server/data/emojis.js';
 import { COVER_GAMES } from '../server/data/cover-games.js';
-import { seriesOf } from '../server/data/series.js';
+import { seriesOf, FIRST_EPISODES } from '../server/data/series.js';
 import { matches, normalize } from '../server/games/fuzzy.js';
 import { isNear } from '../server/games/near.js';
 import { ASK_PROMPT, askOf, gameKey, gameAnswers, seriesAnswers, wantsFullName } from '../server/games/naming.js';
@@ -63,6 +63,17 @@ ok(jeu('The Legend of Zelda: Breath of the Wild'), 'BotW', 'Breath of the Wild',
 ko(jeu('The Legend of Zelda: Breath of the Wild'), 'Zelda', 'TotK');
 ko(jeu('Monster Hunter: World'), 'World');
 ko(jeu('Dragon Age: Origins'), 'Origins');
+// Premier épisode : le nom de la licence suffit, seul ou suivi de « 1 »
+ok(jeu('Halo: Combat Evolved'), 'Halo', 'halo 1');
+ok(jeu('Jak and Daxter: The Precursor Legacy'), 'jak and daxter', 'Jak 1');
+ok(jeu("Professeur Layton et l'Étrange Village"), 'professeur layton', 'Layton 1');
+ok(jeu('The Legend of Zelda'), 'Zelda', 'Zelda 1');
+ok(jeu('Portal'), 'portal 1');
+ko(jeu('Portal 2'), 'Portal', 'Portal 1');
+ko(jeu('Halo 3'), 'Halo', 'Halo 1');
+ko(jeu('Hitman'), 'Hitman 1'); // celui des banques (2016) n'est pas le premier
+ok(jeu("Tom Clancy's Rainbow Six Siege"), 'Rainbow Six Siege');
+for (const title of Object.keys(FIRST_EPISODES)) find(title); // pas de faute de frappe dans la liste
 ok(serie('Pac-Man'), 'pacman');
 ok(serie('Mario Party'), 'Mario Party');
 ok(serie('Bayonetta'), 'Bayonetta 2', 'Bayonetta 3');

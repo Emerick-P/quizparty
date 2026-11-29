@@ -351,7 +351,7 @@ export const COVER_GAMES = [
   { slug: 'watch-dogs', title: 'Watch Dogs', year: 2014 },
   { slug: 'wolfenstein-the-new-order', title: 'Wolfenstein: The New Order', year: 2014, aliases: ['The New Order'], short: ['The New Order'] },
   { slug: 'fallout-4', title: 'Fallout 4', year: 2015 },
-  { slug: 'rainbow-six-siege', title: "Tom Clancy's Rainbow Six Siege", year: 2015, aliases: ['R6', 'R6S'] },
+  { slug: 'rainbow-six-siege', title: "Tom Clancy's Rainbow Six Siege", year: 2015, aliases: ['R6', 'R6S', 'Rainbow Six Siege'], short: ['Rainbow Six Siege'] },
   { slug: 'life-is-strange', title: 'Life Is Strange', year: 2015 },
   { slug: 'yakuza-0', title: 'Yakuza 0', year: 2015, short: ['Yakuza'] },
   { slug: 'cities-skylines', title: 'Cities: Skylines', year: 2015, aliases: ['Skylines'], short: ['Skylines'] },

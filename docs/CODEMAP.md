@@ -171,7 +171,7 @@ QUIZ_BUILD : quiz, vraifaux, estimation
 
 MODES : quiz, vraifaux, estimation, covers, pitch, emoji, sounds, crossword, mix, bande
 
-### server/games/naming.js (104 l.)
+### server/games/naming.js (107 l.)
 Réponses tapées : ce que la question demande, et ce qu'on accepte.
 
 ASK_PROMPT, askOf, gameKey, gameAnswers, BANK, seriesAnswers, MINOR, compact, initialsOf, INITIALS, WRITINGS, note, wantsFullName
