@@ -153,7 +153,7 @@ Estimation : chacun propose un nombre, le plus proche gagne.
 
 RANK_POINTS, YEAR_SCALE, nf, formatNumber, formatValue
 
-### server/games/fuzzy.js (147 l.)
+### server/games/fuzzy.js (148 l.)
 Comparaison d'un titre tapé par un joueur avec les réponses acceptées.
 
 LEADING_ARTICLES, AND, ROMAN, tokensOf, normalize, keys, matches, EDITION, baseTitles, SHORTCUTS, NUMBERED_SUBTITLE, shortTitles, answersFor
@@ -171,7 +171,7 @@ QUIZ_BUILD : quiz, vraifaux, estimation
 
 MODES : quiz, vraifaux, estimation, covers, pitch, emoji, sounds, crossword, mix, bande
 
-### server/games/naming.js (107 l.)
+### server/games/naming.js (110 l.)
 Réponses tapées : ce que la question demande, et ce qu'on accepte.
 
 ASK_PROMPT, askOf, gameKey, gameAnswers, BANK, seriesAnswers, MINOR, compact, initialsOf, INITIALS, WRITINGS, note, wantsFullName

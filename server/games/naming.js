@@ -15,7 +15,7 @@
  * calculées ici ne servent qu'au message « Oui, mais écris le nom complet » (wantsFullName).
  */
 import { normalize, matches, answersFor, baseTitles, tokensOf } from './fuzzy.js';
-import { seriesOf, FIRST_EPISODES } from '../data/series.js';
+import { seriesOf, FIRST_EPISODES, NOT_NUMBER_ONE } from '../data/series.js';
 import { COVER_GAMES } from '../data/cover-games.js';
 import { EMOJI_PUZZLES } from '../data/emojis.js';
 
@@ -33,7 +33,10 @@ export const gameKey = (g) => normalize(g.base ?? baseTitles(g.title).at(-1) ?? 
 
 /** Toutes les écritures qui désignent ce jeu précis. `more` : autres titres propres à la manche. */
 export const gameAnswers = (game, ...more) => {
-  const first = (FIRST_EPISODES[game.title] ?? []).map((n) => `${n} 1`);
+  // « titre 1 » : pour un titre sans numéro ni sous-titre ; les autres premiers épisodes sont listés
+  const t = game.title ?? '';
+  const plain = !NOT_NUMBER_ONE.has(t) && !/\d|:| [-–—] /.test(t) && !tokensOf(t).some((w) => /^\d+$/.test(w));
+  const first = [...(FIRST_EPISODES[t] ?? []), ...(plain ? [t] : [])].map((n) => `${n} 1`);
   return answersFor([game.title, ...(game.aliases ?? []), ...(game.short ?? []), game.base, ...first, ...more]);
 };
 

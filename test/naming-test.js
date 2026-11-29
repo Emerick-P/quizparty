@@ -66,8 +66,8 @@ ko(jeu('Dragon Age: Origins'), 'Origins');
 // Premier épisode : la licence suivie de « 1 » ; le nom seul seulement quand c'est le titre du jeu
 ok(jeu('Halo: Combat Evolved'), 'halo 1', 'Combat Evolved');
 ko(jeu('Halo: Combat Evolved'), 'Halo');
-ok(jeu('Jak and Daxter: The Precursor Legacy'), 'jak and daxter', 'Jak 1');
-ko(jeu('Jak and Daxter: The Precursor Legacy'), 'Jak');
+ok(jeu('Jak and Daxter: The Precursor Legacy'), 'jak and daxter 1', 'Jak 1');
+ko(jeu('Jak and Daxter: The Precursor Legacy'), 'Jak', 'jak and daxter');
 ok(jeu("Professeur Layton et l'Étrange Village"), 'Layton 1', 'professeur layton 1');
 ko(jeu("Professeur Layton et l'Étrange Village"), 'professeur layton', 'Layton');
 ok(jeu('The Legend of Zelda'), 'The Legend of Zelda', 'Zelda 1');
@@ -80,8 +80,43 @@ for (const [title, guess] of [['Halo: Combat Evolved', 'Halo'], ["Professeur Lay
 ko(jeu('Portal 2'), 'Portal', 'Portal 1');
 ko(jeu('Halo 3'), 'Halo', 'Halo 1');
 ko(jeu('Hitman'), 'Hitman 1'); // celui des banques (2016) n'est pas le premier
+ko(jeu('Mortal Kombat'), 'Mortal Kombat 1'); // le titre du jeu de 2023
 ok(jeu("Tom Clancy's Rainbow Six Siege"), 'Rainbow Six Siege');
 for (const title of Object.keys(FIRST_EPISODES)) find(title); // pas de faute de frappe dans la liste
+ok(jeu('Call of Duty: Black Ops'), 'Black Ops 1', 'Call of Duty Black Ops');
+ko(jeu('Call of Duty: Black Ops'), 'Black Ops', 'Call of Duty');
+ok(jeu('A Plague Tale: Innocence'), 'Innocence', 'A Plague Tale 1');
+ok(jeu('Apex Legends'), 'Apex');
+
+// Les règles affichées aux joueurs, vérifiées sur toutes les banques (nouveaux jeux compris)
+const bank = [...COVER_GAMES, ...EMOJI_PUZZLES.filter((p) => !p.slug)];
+const plain = (t) => normalize(t.replace(/^(tom clancy|sid meier|marvel)['’]?s\s+/i, '')).replace(/ /g, '');
+// 1. Le nom d'une licence seul ne suffit pas, sauf si c'est le titre du jeu (ou son sigle)
+for (const g of bank) {
+  const se = seriesOf(g.title);
+  for (const n of se?.names ?? []) {
+    if (!matches(n, gameAnswers(g)) || plain(n) === plain(g.title) || /^[A-Z0-9&]+$/.test(n) || n === 'Expedition 33') continue;
+    assert.fail(`« ${n} » seul est accepté pour « ${g.title} »`);
+  }
+}
+for (const [title, name] of [['Yakuza 0', 'Yakuza'], ['RollerCoaster Tycoon', 'RollerCoaster'], ['Phoenix Wright: Ace Attorney', 'Phoenix Wright'],
+  ['Phoenix Wright: Ace Attorney', 'Ace Attorney'], ['Danganronpa: Trigger Happy Havoc', 'Danganronpa'], ['The Binding of Isaac', 'Isaac']]) {
+  ko(jeu(title), name);
+  ok(jeu(title), title);
+}
+// 2. Le sous-titre seul suffit, sauf s'il est repris par une suite (ou un autre jeu)
+const SHARED = new Set(['World', 'Origins', 'Modern Warfare', 'Black Ops', 'Red Alert', 'Underground', 'Total War', 'Skylines',
+  'Deliverance', 'Torment', 'Bloodlines', 'The Masquerade - Bloodlines', 'Trails in the Sky', 'Soul Reaver', 'Ace Attorney',
+  'Knights of the Old Republic', 'Enemy Unknown', 'Final Fantasy VII', 'Veronica']);
+for (const g of bank) {
+  const sub = g.title.split(/\s*:\s*|\s+[-–—]\s+/).slice(1).join(' - ');
+  if (!sub) continue;
+  assert.equal(matches(sub, gameAnswers(g)), !SHARED.has(sub), `sous-titre « ${sub} » de « ${g.title} » : ${SHARED.has(sub) ? 'repris ailleurs, à refuser' : 'à ajouter au champ short, ou à la liste SHARED de ce test'}`);
+}
+// 3. Un premier épisode accepte « 1 »
+for (const [title, names] of Object.entries(FIRST_EPISODES)) ok(jeu(title), ...names.map((n) => `${n} 1`));
+for (const title of ['Portal', 'Doom', 'God of War', 'Les Sims']) ok(jeu(title), `${title} 1`);
+
 ok(serie('Pac-Man'), 'pacman');
 ok(serie('Mario Party'), 'Mario Party');
 ok(serie('Bayonetta'), 'Bayonetta 2', 'Bayonetta 3');

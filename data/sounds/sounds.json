@@ -1063,9 +1063,7 @@
       "id": "candycrush",
       "title": "Candy Crush Saga",
       "year": 2012,
-      "aliases": [
-        "Candy Crush"
-      ],
+      "aliases": [],
       "what": "« Delicious! » : un bon combo de bonbons.",
       "file": "udfd1m3OTmfVuMJT.mp3",
       "source": {
@@ -2039,8 +2037,7 @@
       "title": "The Binding of Isaac",
       "year": 2011,
       "aliases": [
-        "Binding of Isaac",
-        "Isaac"
+        "Binding of Isaac"
       ],
       "what": "Le début d'une partie (run).",
       "file": "KqQmLHhVCfmxujsK.mp3",

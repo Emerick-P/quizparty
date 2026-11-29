@@ -181,8 +181,8 @@ function howtoBody() {
     <p><b>Jeu :</b> un épisode précis. Sont acceptés :</p>
     <ul>
       <li>son titre, sans le sous-titre quand le numéro suffit (« Age of Empires 2 ») ;</li>
-      <li>son sous-titre seul, s’il ne désigne qu’un jeu (« Wild Hunt ») ;</li>
-      <li>son sigle courant (« WoW », « FF7 ») ;</li>
+      <li>son sous-titre seul, sauf si une suite le reprend (« Wild Hunt ») ;</li>
+      <li>son sigle courant (« WoW », « FF7 ») ou son surnom s’il n’y a qu’un jeu de ce nom (« Apex ») ;</li>
       <li>pour un premier épisode, la licence suivie de « 1 » (« Halo 1 »).</li>
     </ul>
     <p>Le nom de la licence seul ne suffit pas, sauf si c’est le titre du jeu (« Portal »).</p>

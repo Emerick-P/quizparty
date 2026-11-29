@@ -57,7 +57,7 @@ ok('zelda breath of the wild', ...full('The Legend of Zelda: Breath of the Wild'
 ok('zelda ocarina of time', ...full('The Legend of Zelda: Ocarina of Time'));
 ko('zelda', ...full('The Legend of Zelda: Ocarina of Time'));
 ko('zelda', ...full('The Legend of Zelda'));
-ok('isaac', ...full('The Binding of Isaac: Rebirth', 'The Binding of Isaac'));
+ko('isaac', ...full('The Binding of Isaac: Rebirth', 'The Binding of Isaac')); // le nom de la licence seul
 ok('isaac rebirth', ...full('The Binding of Isaac: Rebirth', 'The Binding of Isaac'));
 ok('skyrim', ...full('The Elder Scrolls V: Skyrim'));
 ok('witcher 3', ...full('The Witcher 3: Wild Hunt'));
@@ -69,7 +69,7 @@ ok('rdr2', ...full('Red Dead Redemption 2'));
 ok('mgs', ...full('Metal Gear Solid'));
 ok('spider-man', ...full("Marvel's Spider-Man"));
 ok('sekiro', ...full('Sekiro: Shadows Die Twice'));
-ok('jak and daxter', ...full('Jak and Daxter: The Precursor Legacy'));
+ko('jak and daxter', ...full('Jak and Daxter: The Precursor Legacy'));
 ko('monster hunter', ...full('Monster Hunter: World'));
 ko('witcher', ...full('The Witcher 3: Wild Hunt'));
 ok('ff7', ...full('Final Fantasy VII Remake'));
