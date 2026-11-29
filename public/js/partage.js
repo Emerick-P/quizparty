@@ -5,8 +5,8 @@
 // « Partager » envoie une phrase courte et le lien : c'est l'aperçu du lien (server/share.js) qui porte l'image.
 // « Image » donne la seule image du score (pour une story). Les deux ne partent jamais ensemble.
 
-/** « Max a fait 5 957 pts. Tu fais mieux ? » puis le lien. */
-const scoreText = (name, score, url) => `${name ? `${name} a fait` : 'J’ai fait'} ${nf.format(score || 0)} pts. Tu fais mieux ?\n${url}`;
+/** « Max a fait 5 957 pts. Tu fais mieux ? » puis le lien. De quel défi il s'agit (_where) : l'image le dit. */
+const scoreText = (name, score, _where, url) => `${name ? `${name} a fait` : 'J’ai fait'} ${nf.format(score || 0)} pts. Tu fais mieux ?\n${url}`;
 /** Lien d'un résultat : avec son jeton signé, l'aperçu montre le score. */
 const resultLink = (key, token, fallback = '/') => `${location.origin}${token ? `/?${key}=${encodeURIComponent(token)}` : fallback}`;
 

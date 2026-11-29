@@ -55,7 +55,7 @@ function untilNext(at) {
   return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`;
 }
 /** share : jeton signé du résultat (donné par le serveur), pour que l'aperçu du lien montre le score. */
-const dailyText = (name, score, share) => scoreText(name, score, resultLink('defi', share, '/?defi'));
+const dailyText = (name, number, score, share) => scoreText(name, score, `au Défi du jour n°${number}`, resultLink('defi', share, '/?defi'));
 /** Classement du jour : les premiers, et ma ligne si je suis plus loin. */
 function dailyBoard(list, meId, max = 5) {
   if (!list) return '';
@@ -101,7 +101,7 @@ function dailyBody() {
         ${streak ? `<span class="d-streak">${ico('flame')} ${streak} jour${streak > 1 ? 's' : ''} d’affilée</span>` : ''}
       </div>
       ${ratingEnd()}
-      ${shareRow(dailyText(name, mine.score, mine.share), { token: mine.share })}
+      ${shareRow(dailyText(name, i.number, mine.score, mine.share), { token: mine.share })}
       <div class="d-col"><h3>Classement du jour</h3>
       ${dailyBoard(daily.board, i.me, 8)}</div>
       ${i.account ? '' : `<p class="sh-note">${account.cfg?.enabled ? '<button class="link" data-action="sheet" data-value="login">Connecte-toi</button> pour apparaître au classement et garder ta série sur tous tes appareils.' : ''}</p>`}
@@ -148,7 +148,7 @@ function dailyEnd() {
         ${streak ? `<span class="d-streak">${ico('flame')} ${streak} jour${streak > 1 ? 's' : ''} d’affilée</span>` : ''}
       </div>
       ${ratingEnd()}
-      ${shareRow(dailyText(me?.name, me?.score, d.share), { token: d.share })}
+      ${shareRow(dailyText(me?.name, d.number, me?.score, d.share), { token: d.share })}
       <section class="card d-card">
         <h2>Classement du jour</h2>
         ${d.account ? (d.leaderboard ? dailyBoard(d.leaderboard, d.me) : '<p class="muted">Chargement…</p>') : `<p class="muted">En invité, tu n’es pas au classement.${account.cfg?.enabled ? ' Connecte-toi avant le défi de demain pour y être et garder ta série.' : ''}</p>${d.leaderboard ? dailyBoard(d.leaderboard, null, 3) : ''}`}

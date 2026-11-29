@@ -131,7 +131,7 @@ function liveEnd() {
       store.set(LIVE_KEY, Object.fromEntries(keep.map((k) => [k, all[k]])));
     }
   }
-  const text = scoreText(me?.name, me?.score, resultLink('r', d.share));
+  const text = scoreText(me?.name, me?.score, `au direct « ${l.name} »`, resultLink('r', d.share));
   return `
     <main class="screen d-end">
       <div class="d-result">
