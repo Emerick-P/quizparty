@@ -172,7 +172,7 @@ function showHint(roundId, kind) {
 const ASK_FIELD = { jeu: { prefix: 'Jeu :', label: 'Quel jeu ?' }, serie: { prefix: 'Série :', label: 'Quelle série ?' } };
 
 /** Saisie libre avec plusieurs essais (titre de jeu ou réponse du quiz). */
-function guessBody(r, mine, placeholder) {
+function guessBody(r, mine) {
   if (mine !== null) {
     const ok = r.yourCorrect;
     const title = ok === false ? 'Plus d\'essais' : ok ? 'Trouvé !' : 'Vérification…';
@@ -182,7 +182,7 @@ function guessBody(r, mine, placeholder) {
   const hint = guessHint?.roundId === r.id && Date.now() < guessHint.until ? guessHint.kind : null;
   const ask = ASK_FIELD[r.ask];
   return `<form class="guess" data-form="guess">
-      <span class="guess-field ${ask ? `ask-${r.ask}` : ''}">${ask ? `<span class="guess-ask" aria-hidden="true">${ask.prefix}</span>` : ''}<input id="guess-input" maxlength="60" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="${esc(ask ? 'Ta réponse' : placeholder)}"${ask ? ` aria-label="${ask.label}"` : ''} enterkeyhint="send"></span>
+      <span class="guess-field ${ask ? `ask-${r.ask}` : ''}">${ask ? `<span class="guess-ask" aria-hidden="true">${ask.prefix}</span>` : ''}<input id="guess-input" maxlength="60" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Ta réponse"${ask ? ` aria-label="${ask.label}"` : ''} enterkeyhint="send"></span>
       <button class="btn primary" type="submit">OK</button>
     </form>
     <div class="tries ${hint ? 'hint' : ''}" aria-label="${left} essais restants">${Array.from({ length: r.tries }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}<span class="muted">${left} essai${left > 1 ? 's' : ''}</span><b role="status">${hint ? HINTS[hint].text : ''}</b></div>

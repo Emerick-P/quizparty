@@ -115,10 +115,10 @@ const views = {
             </button>`).join('')}
         </div>`;
       } else {
-        body = guessBody(r, mine, /console/.test(r.prompt) ? 'Nom de la console' : /plateforme/.test(r.prompt) ? 'Nom de la plateforme' : /marque/.test(r.prompt) ? 'Nom de la marque' : 'Nom du jeu');
+        body = guessBody(r, mine);
       }
     } else if (r.kind === 'typed') {
-      body = guessBody(r, mine, 'Ta réponse');
+      body = guessBody(r, mine);
     } else if (r.kind === 'estimation') {
       body = answered
         ? `<div class="sent-box">Ta réponse<b>${r.year ? mine : `${nf.format(mine)} ${esc(r.unit)}`}</b></div>`
