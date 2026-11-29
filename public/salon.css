@@ -424,16 +424,30 @@
 .d-end .d-card h2 { margin: 0 0 8px; font-size: 1.2rem; }
 .d-end .d-card p { margin: 0 0 6px; font-size: .9rem; }
 .d-end > .btn { width: 100%; }
-/* Résultat à partager : « Partager », et « Image » plus discret à côté */
-.d-share { display: grid; grid-template-columns: 1fr auto; gap: 8px; width: 100%; }
-.d-share > .btn { width: 100%; margin: 0; padding-inline: 8px; }
-.d-share > .btn.ghost { padding-inline: 14px; color: var(--muted); }
+/* Fenêtre « Partager » : aperçu de l'image du score, lien, image et plateformes */
+.share-box { display: flex; flex-direction: column; gap: 14px; }
+.share-choices { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.share-preview { align-self: center; flex: none; height: min(300px, 32dvh); aspect-ratio: 9 / 16; border: 1px solid var(--line); border-radius: 8px; background: var(--deep); }
+.share-preview.wait { display: grid; place-items: center; padding: 8px; color: var(--muted); font-size: .8rem; text-align: center; }
+.share-image { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.share-image > .btn { padding-inline: 8px; }
+.share-sites { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.share-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 10px 0 8px;
+  background: var(--btn); border: 0; border-radius: var(--r-ctl); color: var(--text); font: inherit; font-size: .7rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+.share-tile:disabled { opacity: .5; }
+.share-tile .sh-brand { width: 24px; height: 24px; }
+/* Écran peu haut (téléphone en paysage sans feuille de partage) : aperçu à gauche, choix à droite */
+@media (orientation: landscape) and (max-height: 560px) {
+  .share-box.with-image { flex-direction: row; align-items: center; }
+  .share-box.with-image .share-choices { flex: 1; }
+  .share-preview { height: 52dvh; }
+}
 @media (orientation: landscape) and (max-height: 560px) {
   .screen.d-end { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: min-content; max-width: 900px; column-gap: 16px; row-gap: 8px; }
   .d-end .d-result { grid-column: 1; grid-row: 1 / span 2; padding: 10px; }
   .d-end .d-result > b { font-size: 2.4rem; }
   .d-end .d-card { grid-column: 2; grid-row: 1 / span 3; }
-  .d-end > .btn.primary, .d-end > .d-share { grid-column: 1; grid-row: 3; }
+  .d-end > .btn.primary { grid-column: 1; grid-row: 3; }
   .d-end .d-next { grid-column: 1; grid-row: 5; }
   .d-end > .btn:not(.primary) { grid-column: 2; grid-row: 4; }
   .screen.d-end > .btn.rq-open { grid-column: 1; grid-row: 4; margin: 0; }
