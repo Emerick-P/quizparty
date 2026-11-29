@@ -113,6 +113,7 @@ function poteBody() {
         ${cellsHtml(gridCells(r.played.grid), 'big')}
       </div>
       ${share}
+      ${reviewButton('challenge', c.id)}
       <div class="d-col"><h3>Classement du défi</h3>${dailyBoard(r.leaderboard, r.me, 8)}</div>
     </div>`;
   }
@@ -140,6 +141,7 @@ function potesEnd() {
       </div>
       ${ratingEnd()}
       ${shareRow(potesText(c))}
+      ${state.review?.length ? reviewButton('end') : ''}
       <section class="card d-card">
         <h2>Classement du défi</h2>
         ${d.leaderboard ? dailyBoard(d.leaderboard, d.me) : '<p class="muted">Chargement…</p>'}

@@ -64,7 +64,8 @@ const fake = http.createServer((req, res) => {
       const list = [].concat(JSON.parse(body || '[]'));
       const merge = /merge-duplicates/.test(req.headers.prefer || '');
       for (const row of list) {
-        const i = rows.findIndex((r) => row.id != null && r.id === row.id);
+        const pk = m[1] === 'meta' ? 'key' : 'id';
+        const i = rows.findIndex((r) => row[pk] != null && r[pk] === row[pk]);
         if (i >= 0 && !merge) { res.statusCode = 409; return res.end('{"code":"23505"}'); }
         if (i >= 0) rows[i] = { ...rows[i], ...row };
         else rows.push({ created_at: new Date().toISOString(), ...row });
@@ -232,6 +233,17 @@ try {
   const endG = await G.waitFor((s) => s.phase === 'end' && s.daily.leaderboard?.length === 2);
   assert.ok(endG.daily.leaderboard.some((x) => x.guest && x.name === 'Gus'), 'invité au classement, marqué');
 
+  // ---- Liste « Revoir les questions » : à la fin de la partie, puis depuis la page du défi
+  assert.equal(endB.review.length, 5);
+  assert.deepEqual(endB.review.map((x) => x.key), [0, 1, 2, 3, 4].map((i) => `c:${code}:${i}`));
+  assert.ok(endB.review.every((x) => x.answer && x.mine), 'bonne réponse et ma réponse');
+  const reopened = await H.emit('review:get', { type: 'challenge', id: code, device: DEV_G });
+  assert.ok(reopened.ok, reopened.error);
+  assert.deepEqual(reopened.items.map((x) => [x.key, x.answer, x.mine]), endG.review.map((x) => [x.key, x.answer, x.mine]), 'invité : ses réponses, retrouvées par son appareil');
+  assert.match((await H.emit('review:get', { type: 'challenge', id: code, device: 'device-inconnu-0123456789abc' })).error, /Joue le défi/);
+  assert.ok((await H.emit('review:report', { from: 'challenge', id: code, device: DEV_G, round: 2, type: 'wrong', comment: 'Bizarre' })).ok);
+  assert.match((await H.emit('review:report', { from: 'challenge', id: code, device: 'device-inconnu-0123456789abc', round: 2, type: 'wrong' })).error, /Joue le défi/);
+
   // ---- Une seule tentative (compte, et appareil d'invité même sur un autre socket)
   await B.emit('room:leave');
   await G.emit('room:leave');
@@ -273,6 +285,11 @@ try {
   await D.connected;
   const sd = await D.emit('challenge:start', { code, name: 'Daphné', device: 'device-daphne-0123456789ab' });
   assert.ok(sd.ok, sd.error);
+  const D2 = client('Daphné, autre onglet');
+  await D2.connected;
+  assert.match((await D2.emit('review:get', { type: 'challenge', id: code, device: 'device-daphne-0123456789ab' })).error, /Termine ton défi/, 'pas de réponses pendant qu’on joue');
+  const again = await D2.emit('review:get', { type: 'challenge', id: code, device: DEV_G });
+  assert.ok(again.items?.every((x) => x.mine), 'liste gardée après un redémarrage');
   const seenD = await play(D);
   assert.deepEqual(seenD, seenB, 'même défi après redémarrage');
   await D.emit('room:leave');
@@ -287,6 +304,8 @@ try {
   info = await E2.emit('challenge:info', { code, device: 'device-emile-0123456789abc' });
   assert.equal(info.closed, true);
   assert.equal(info.leaderboard.length, 3, 'classement final visible sans avoir joué');
+  assert.equal((await E2.emit('review:get', { type: 'challenge', id: code, device: DEV_G })).items.length, 5, 'défi clos : la liste reste consultable');
+  assert.match((await E2.emit('review:get', { type: 'challenge', id: code, device: 'device-emile-0123456789abc' })).error, /Joue le défi/);
 
   for (const c of [A, B, C, G, H, D, E2]) c.socket.close();
   console.log('✓ défis entre potes : création (comptes), mêmes manches pour tous, une tentative, classement commun, Mes défis, défi clos');

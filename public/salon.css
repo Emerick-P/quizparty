@@ -358,7 +358,6 @@
 .acc-me small { color: var(--muted); }
 .acc-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: none; }
 .acc-avatar.sm { width: 32px; height: 32px; }
-.player-bar .report-btn { opacity: .75; }
 .credits a { color: inherit; }
 .login-top { flex: none; display: inline-flex; align-items: center; gap: 6px; background: transparent; color: var(--text); border: 2px solid var(--line); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: .88rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .login-top:hover { border-color: var(--ring); }
@@ -386,7 +385,7 @@
 .d-cells.tile i { width: 11px; height: 11px; }
 .d-cells.xs { display: flex; gap: 2px; margin-top: 3px; }
 .d-cells.xs i { width: 8px; height: 8px; border-radius: 2px; }
-.d-cells.big { gap: 6px; justify-content: center; }
+.d-cells.big { gap: 6px; justify-content: center; flex-wrap: wrap; max-width: calc(10 * min(26px, 7.4vw) + 54px); } /* 10 par ligne : un direct en a 15 ou 20 */
 .d-cells.big i { width: min(26px, 7.4vw); height: min(26px, 7.4vw); border-radius: 5px; }
 .d-cells.prog { gap: 3px; }
 .d-cells.prog i { width: 9px; height: 9px; border-radius: 2px; }
@@ -426,9 +425,56 @@
   .d-end .d-result > b { font-size: 2.4rem; }
   .d-end .d-card { grid-column: 2; grid-row: 1 / span 3; }
   .d-end > .btn.primary, .d-end > .d-share { grid-column: 1; grid-row: 3; }
-  .d-end .d-next { grid-column: 1; grid-row: 4; }
+  .d-end .d-next { grid-column: 1; grid-row: 5; }
   .d-end > .btn:not(.primary) { grid-column: 2; grid-row: 4; }
+  .screen.d-end > .btn.rq-open { grid-column: 1; grid-row: 4; margin: 0; }
 }
+/* ---------- marque-page (coin de la question) et liste « Revoir les questions » */
+.qh-end { display: flex; align-items: center; gap: 8px; }
+.mark-btn { flex: none; width: 44px; height: 44px; margin: -8px -10px -8px 0; padding: 0; display: grid; place-items: center;
+  background: transparent; border: 0; border-radius: 8px; color: var(--muted); cursor: pointer; }
+.mark-btn .ic { width: 26px; height: 26px; }
+.mark-btn.on { color: var(--mark); }
+.mark-btn.on .ic { fill: var(--mark); }
+.btn.rq-open { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+.sh-body > .btn.rq-open { text-align: center; }
+/* Défi ou direct fini : pas de « Retour » dans le bandeau, et le logo quitterait la partie */
+#app.has-bar:not(:has(.ab-back)) .sh-page[data-key="sh:revue"] .sh-back { display: grid; place-items: center; }
+.sh[data-key="sh:revue"] .sh-body { width: 100%; max-width: 640px; margin: 0 auto; }
+.rq { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rq-item { background: var(--surf); border: 1px solid var(--card-border); border-radius: var(--r-ctl); overflow: hidden; }
+.rq-item.marked { background: color-mix(in oklab, var(--mark) 14%, var(--surf)); border-color: var(--mark); }
+.rq-head { display: flex; gap: 12px; width: 100%; padding: 10px 12px; background: transparent; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.rq-n { flex: none; min-width: 1.6em; font-family: var(--mono); font-weight: 700; color: var(--muted); }
+.rq-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; }
+.rq-mode { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: .76rem; }
+.rq-flagged { display: inline-flex; align-items: center; gap: 4px; color: var(--text); font-weight: 600; }
+.rq-flagged .ic { color: var(--mark); fill: var(--mark); }
+.rq-q { font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.rq-item.open .rq-q { -webkit-line-clamp: unset; }
+.rq-a { color: var(--muted); font-size: .9rem; }
+.rq-a b { color: var(--text); }
+.rq-mine { display: flex; align-items: baseline; gap: 6px; font-size: .9rem; font-weight: 600; }
+.rq-mine.ok { color: var(--good); }
+.rq-mine.ko { color: var(--bad); }
+.rq-mine.none, .rq-mine.self { color: var(--muted); font-weight: 500; }
+.rq-body { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 12px 12px; text-align: center; }
+.rq-body p { margin: 0; }
+.rq-prompt, .rq-info { color: var(--muted); font-size: .9rem; line-height: 1.4; }
+.rq-body .emojis { margin: 0; font-size: 2rem; }
+.rq-body .game-pic, .rq-body .ach-pic { margin: 0; max-width: 100%; }
+.rq-img { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.rq-img[hidden] { display: none; }
+.rq-img img { max-width: min(180px, 60vw); max-height: 240px; border-radius: 6px; }
+.rq-img figcaption { color: var(--muted); font-size: .72rem; }
+.rq-img a { color: inherit; }
+.rq-words { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 4px; text-align: left; font-size: .88rem; }
+.rq-words li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid var(--line); }
+.rq-words b { font-family: var(--mono); }
+.rq-words .ok b { color: var(--good); }
+.rq-words .ko b { color: var(--bad); }
+.rq-report { align-self: flex-end; }
+
 .rv-side[hidden] { display: none !important; } /* défi du jour : pas de classement à la correction (on joue seul) */
 @media (orientation: landscape) and (max-height: 560px) {
   /* Téléphone en paysage : la progression du défi laisse la place aux boutons et à la correction */

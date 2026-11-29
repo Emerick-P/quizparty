@@ -245,28 +245,5 @@ const actions = {
     toast('Ton compte a été supprimé. Tu joues en invité.');
     render();
   },
-  flag() { report.open = true; report.type = null; report.roundId = state.round?.id ?? null; render(); },
-  flagclose() { report.open = false; render(); },
   async resume() { const r = await send('game:resume'); if (r.error) toast(r.error); },
-  reportType(btn) { report.type = btn.dataset.value; render(); },
-  reportPick(btn) {
-    const input = $('#report-accept');
-    if (input) input.value = btn.dataset.value;
-  },
-  async reportSend(btn) {
-    if (!report.type) return toast('Choisis le type de retour');
-    const accept = $('#report-accept')?.value.trim() || '';
-    const comment = $('#report-comment')?.value.trim() || '';
-    if (report.type === 'accept' && !accept) return toast('Écris la réponse à accepter');
-    if (report.type === 'other' && !comment) return toast('Décris le souci en quelques mots');
-    btn.disabled = true;
-    const r = await send('game:report', { type: report.type, accept, comment, roundId: state.round?.id, resume: btn.dataset.resume === 'yes' });
-    btn.disabled = false;
-    if (r.error) return toast(r.error);
-    report.type = null;
-    report.open = false;
-    for (const el of ['#report-accept', '#report-comment']) if ($(el)) $(el).value = '';
-    toast('Retour enregistré, merci !');
-    render();
-  },
 };

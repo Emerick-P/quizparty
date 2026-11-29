@@ -4,7 +4,8 @@ import { emptyProgress, gridAt, VALIDATE_AT } from './games/crossword.js';
 import { pixLevels, PIX_COLS, PIX_PREFETCH_MS } from './games/cover.js';
 import { covers } from './images/index.js';
 import { sounds } from './images/sounds.js';
-import { feedback, makeFeedback, MODERATOR_TYPES } from './feedback.js';
+import { submitFeedback } from './feedback.js';
+import { replyOf, reviewItems, wrongTexts } from './review.js';
 import { loadProfile, loadAchievements, PRIVACY_URL } from './steam.js';
 import { stats, answerRow } from './stats.js';
 import { defaultLook, lookView } from './avatars.js';
@@ -56,7 +57,7 @@ export class Room {
     this.phaseStartedAt = null;
     this.phaseEndsAt = null;
     this.timers = new Set();
-    this.paused = null; // { at, by } : partie figée par l'hôte (bouton ⚑ Signaler)
+    this.paused = null; // { at, by } : partie figée par l'hôte (bouton Pause)
     this.used = new Set(); // questions déjà posées dans ce salon (pas de répétition d'une partie à l'autre)
     // Sons (/sfx) : servis seulement pour les fichiers de la partie de ce salon, avec sa clé (voir protectMedia)
     this.mediaKey = crypto.randomBytes(12).toString('hex');
@@ -489,7 +490,7 @@ export class Room {
     this.schedule(r.endsAt + ANSWER_GRACE_MS, () => this.endQuestion());
   }
 
-  // ------------------------------------------------------------------ pause et retours de l'hôte
+  // ------------------------------------------------------------------ pause
 
   /**
    * Hôte : fige la partie pour tout le monde. On note l'heure serveur de la pause ; chaque client
@@ -561,26 +562,52 @@ export class Room {
     return Room.accounts ? !!p.user?.admin : playerId === this.hostId;
   }
 
+  // ------------------------------------------------------------------ liste de fin de partie et retours
+
+  /** Liste « Revoir les questions » à la fin de la partie (le Défi du jour n'en a pas). */
+  get reviewable() {
+    return true;
+  }
+
+  /** Ce qui identifie et complète une manche dans la liste d'un joueur ; null : manche absente de la liste. */
+  reviewEntry(r, i, pid) {
+    return r.scored ? { key: r.id, reply: replyOf(r, pid) } : null;
+  }
+
+  reviewFor(pid) {
+    if (!this.reviewable) return null;
+    const admin = this.canModerate(pid);
+    return this.rounds.flatMap((r, i) => {
+      const entry = this.reviewEntry(r, i, pid);
+      if (!entry) return [];
+      const items = reviewItems(r, { round: i, mode: this.settings.mode, pid, ...entry });
+      if (admin) for (const item of items) item.picks = wrongTexts(r);
+      return items;
+    });
+  }
+
   /**
-   * Retour sur la question en cours (⚑ Signaler), ouvert à tous les joueurs. Les retours d'un admin sont
-   * des consignes à appliquer ; ceux des autres sont des suggestions, vérifiées avant d'être appliquées.
+   * Retour sur une question de la partie terminée (Signaler), ouvert à tous les joueurs. Les retours d'un admin
+   * sont des consignes à appliquer ; ceux des autres sont des suggestions, vérifiées avant d'être appliquées.
+   * Rien pendant la partie : le joueur marque la question et la signale à la fin.
    */
   report(byId, payload = {}) {
-    const r = this.round;
-    if (!r || !['countdown', 'question', 'reveal'].includes(this.phase)) throw new Error('Pas de question en cours');
-    if (payload.roundId && payload.roundId !== r.id) throw new Error('La question est déjà passée');
+    if (!this.reviewable) throw new Error('Pas de signalement au Défi du jour');
+    if (this.phase !== 'end') throw new Error('Le signalement se fait à la fin de la partie');
+    const i = Number(payload.round);
+    const r = this.rounds[i];
+    if (!r || !this.reviewEntry(r, i, byId)) throw new Error('Question introuvable');
     const moderator = this.canModerate(byId);
-    if (MODERATOR_TYPES.includes(payload.type) && !moderator) throw new Error("Réservé à l'admin");
     const by = this.players.get(byId);
     const kind = KINDS[r.kind];
     const answers = [];
-    for (const [pid, a] of r.answers) {
+    for (const [pid, a] of r.answers ?? []) {
       answers.push({ name: this.players.get(pid)?.name ?? '?', answer: kind.answerText(r, a.value), correct: kind.isCorrect?.(r, a.value) ?? null });
     }
     for (const [pid, list] of r.misses ?? []) {
       for (const v of list) answers.push({ name: this.players.get(pid)?.name ?? '?', answer: kind.answerText(r, v), correct: false });
     }
-    const entry = makeFeedback(payload, {
+    return submitFeedback(payload, {
       round: r,
       mode: this.settings.mode,
       phase: this.phase,
@@ -590,12 +617,7 @@ export class Room {
       admin: moderator && !!by?.user?.admin,
       host: byId === this.hostId,
       answers: r.kind === 'crossword' ? [] : answers,
-    });
-    feedback.add(entry);
-    r.reported = (r.reported ?? 0) + 1;
-    if (payload.resume && byId === this.hostId) this.resume();
-    else this.broadcast();
-    return { ok: true, id: entry.id };
+    }, moderator);
   }
 
   setPhase(phase, startedAt = Date.now(), endsAt = null) {
@@ -993,12 +1015,13 @@ export class Room {
             yourCorrect: mine && (KINDS[r.kind].tries?.(r) ?? 1) > 1 ? KINDS[r.kind].isCorrect(r, mine.value) : null,
             tries: KINDS[r.kind].tries?.(r) ?? 1,
             banned: !!r.banned,
-            reported: r.reported ?? 0,
             answeredCount: r.answers.size,
             expected: this.connectedPlayers().length,
           }
         : null,
       reveal: this.phase === 'reveal' ? this.reveal : null,
+      // Fin de partie : mes questions et réponses (jamais avant, jamais sur l'écran télé)
+      review: this.phase === 'end' && pid != null ? this.reviewFor(pid) : null,
       // Image de la manche suivante, préchargée pendant la correction : elle sera prête pour tous à l'heure
       // (jamais l'image nette : pour les pitchs, emojis et sons, c'est la jaquette de la réponse)
       preload: this.phase === 'reveal' ? this.preloadUrl(this.rounds[this.roundIndex + 1]) : null,

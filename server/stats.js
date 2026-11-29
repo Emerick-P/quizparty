@@ -142,7 +142,18 @@ export function createStats(store = defaultStore) {
     }
   }
 
-  return { recordGame, gamesOf, insertAnswers, statsOf, ratingOf: ratings.ratingOf, ratingBoard: ratings.board, get enabled() { return enabled(); } };
+  /** Réponses enregistrées de ces parties d'un joueur (cases d'un direct revu plus tard). */
+  async function answersOf(userId, gameIds) {
+    if (!userId || !enabled() || !gameIds.length) return [];
+    try {
+      return await store.query('answers', { eq: { user_id: userId }, inList: { game_id: gameIds }, limit: 500 });
+    } catch (err) {
+      console.error('[stats] lecture :', err.message);
+      return [];
+    }
+  }
+
+  return { recordGame, gamesOf, answersOf, insertAnswers, statsOf, ratingOf: ratings.ratingOf, ratingBoard: ratings.board, get enabled() { return enabled(); } };
 }
 
 /** Un jeu ne peut pas être à la fois « bien reconnu » et « qui résiste » : on le garde du côté où il pèse le plus. */

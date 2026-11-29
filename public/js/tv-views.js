@@ -134,7 +134,7 @@ function padQuestion(r, body, answered) {
   <main class="screen pad-screen">
     <div class="qhead">
       <span class="pill">${r.index + 1} / ${r.total}</span><span class="pad-kind">${esc(kindLabel(r))}</span>
-      <span class="timer" data-until="${r.endsAt}" data-mode="count" data-urgent="5000"></span>
+      ${headEnd(`<span class="timer" data-until="${r.endsAt}" data-mode="count" data-urgent="5000"></span>`)}
     </div>
     <div class="bar"><div class="bar-fill" data-until="${r.endsAt}" data-total="${r.durationMs}" data-mode="bar" data-urgent="5000"></div></div>
     <p class="tv-hint">${ico('tv')} ${watch}</p>
@@ -142,6 +142,6 @@ function padQuestion(r, body, answered) {
     <div class="pad-body ${choice ? 'pad-choices' : ''}">${body}</div>
     ${answered && choice ? `<p class="pad-sent">${ico('check')} Réponse envoyée · ${r.answeredCount} / ${r.expected} ont répondu</p>` : ''}
     ${me ? `<div class="pad-me">${avatar(me.name)}<span>${esc(me.name)} · ${rank}ᵉ</span><b>${me.score}</b></div>` : ''}
-    ${isHost() ? `<div class="host-bar">${reportButton()}<button class="btn small ghost" data-action="skip">Passer</button><button class="btn small ghost" data-action="stop">Arrêter</button></div>` : ''}
+    ${isHost() ? `<div class="host-bar">${pauseButton()}<button class="btn small ghost" data-action="skip">Passer</button><button class="btn small ghost" data-action="stop">Arrêter</button></div>` : ''}
   </main>`;
 }

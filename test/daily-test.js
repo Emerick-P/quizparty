@@ -216,6 +216,8 @@ try {
 
   const endA = await A.waitFor((s) => s.phase === 'end' && s.daily.leaderboard);
   assert.equal(endA.daily.cells.length, 10);
+  assert.equal(endA.review, null, 'défi du jour : pas de liste des questions');
+  assert.match((await A.emit('review:report', { from: 'room', type: 'wrong', round: 0 })).error, /Défi du jour/);
   assert.equal([...endA.daily.grid].length, 10, '10 cases dans le résultat');
   assert.equal(endA.daily.streak, 1);
   assert.equal(endA.daily.leaderboard.length, 1, 'l’invité n’est pas au classement');

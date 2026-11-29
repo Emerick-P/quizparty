@@ -3,8 +3,10 @@ import { Room, COUNTDOWN_MS } from './room.js';
 import { MODES, KINDS } from './games/index.js';
 import { stats, answerRow } from './stats.js';
 import { roundKey, priorOf } from './rating.js';
-import { cellOf, gridText } from './daily.js';
+import { cellOf, gridText, refreshImages } from './daily.js';
 import { scoreToken, modeOf } from './share.js';
+import { store } from './store.js';
+import { replyOf, reviewItems, parseJson } from './review.js';
 
 /**
  * Quiz en direct, en solo : à heure fixe (heure de Paris), tout le monde reçoit les mêmes questions au même instant.
@@ -190,8 +192,12 @@ const shuffled = (n) => {
 };
 const hasChoices = (r) => r.choices?.length > 2 && Number.isInteger(r.correctIndex) && (r.kind === 'qcm' || r.input === 'choice');
 
+/** Table meta : une ligne par heure de créneau, réécrite le lendemain (la liste ne vaut que le jour même). */
+const reviewKey = (slotId) => `direct:${String(slotId).slice(11)}`;
+const liveRoundKey = (slotId, i) => `d:${slotId}:${i}`; // identifiant d'une manche (marque-page)
+
 export class LiveRoom extends Room {
-  constructor(io, code, slot, rounds, onClose) {
+  constructor(io, code, slot, rounds, onClose, onFinish) {
     super(io, code);
     this.isLive = true;
     this.slot = slot;
@@ -199,6 +205,7 @@ export class LiveRoom extends Room {
     this.maxPlayers = LIVE_MAX_PLAYERS;
     this.planned = rounds;
     this.onClose = onClose;
+    this.onFinish = onFinish;
     this.settings = { ...this.settings, mode: 'mix', rounds: rounds.length, duration: this.format.duration, mixParts: PARTS, mixInput: 'mixed' };
     this.sessionId = `live-${slot.id}`;
     this.best = 0;
@@ -258,8 +265,18 @@ export class LiveRoom extends Room {
   }
 
   finish() {
+    // Réponses des comptes, gardées pour revoir la liste depuis un autre appareil (invité : sur le sien)
+    const replies = {};
+    for (const p of this.players.values()) {
+      if (p.user?.id) replies[p.user.id] = this.rounds.map((r) => replyOf(r, p.id));
+    }
+    this.onFinish?.({ id: this.slot.id, rounds: this.planned, replies });
     super.finish();
     console.log(`[direct] ${this.slot.id} terminé`);
+  }
+
+  reviewEntry(r, i, pid) {
+    return r.scored ? { key: liveRoundKey(this.slot.id, i), reply: replyOf(r, pid) } : null;
   }
 
   // Joueurs qui entrent, partent ou se reconnectent : seul l'intéressé reçoit l'état (les autres ne voient personne)
@@ -274,7 +291,6 @@ export class LiveRoom extends Room {
   setUser(...a) { this.quiet = true; try { super.setUser(...a); } finally { this.quiet = false; } this.sendTo(a[0]); }
   setLook(...a) { this.quiet = true; try { super.setLook(...a); } finally { this.quiet = false; } this.sendTo(a[0]); }
   renamePlayer() { throw new Error('Pseudo fixé pendant le direct'); }
-  report(byId, payload) { this.quiet = true; try { return super.report(byId, payload); } finally { this.quiet = false; this.sendTo(byId); } }
 
   pause() { throw new Error('Pas de pause en direct'); }
   resume() {}
@@ -388,6 +404,23 @@ export class LiveRoom extends Room {
   }
 }
 
+/** Cases et jeton de partage d'un direct enregistré (game : ligne game_results, answers : ses réponses).
+ *  Vide tant que toutes les réponses ne sont pas en base. */
+function resultDetail(slot, game, answers, name) {
+  if (!slot || !game.rounds || answers.length < game.rounds) return {};
+  const rows = [...answers].sort((a, b) => a.round_index - b.round_index);
+  const { duration } = formatOf(slot.format);
+  const cells = rows.map((a) => cellOf({
+    kind: a.kind, correct: !!a.correct, points: a.points ?? 0, timeMs: a.time_ms ?? Infinity,
+    durationMs: duration * 1000 + (KINDS[a.kind]?.bonusMs?.({ input: a.input }) ?? 0),
+  }));
+  const share = scoreToken({
+    type: 'direct', id: publicSlot(slot).name, at: slot.startsAt, score: game.score, correct: game.correct, cells,
+    modes: rows.map((a) => modeOf({ mixPart: a.mode === 'mix' ? undefined : a.mode, kind: a.kind })), name,
+  });
+  return { grid: gridText(cells), share };
+}
+
 /** Les créneaux : salle d'attente ouverte à l'heure, questions tirées une fois, réveil du serveur. */
 export class Live {
   constructor(manager) {
@@ -395,6 +428,7 @@ export class Live {
     this.rooms = new Map(); // id du créneau → LiveRoom
     this.used = new Set();
     this.recent = []; // clés posées dans les derniers directs (dans l'ordre)
+    this.reviews = new Map(); // clé meta → { id, rounds, replies } : les questions des directs du jour
     this.timer = null;
     const n = nextSlot();
     if (n) console.log(`[direct] prochain : ${n.id} heure de Paris (${formatOf(n.format).name}), dans ${Math.round((n.startsAt - Date.now()) / 60_000)} min`);
@@ -433,10 +467,38 @@ export class Live {
     const room = new LiveRoom(this.manager.io, code, s, rounds, (rm) => {
       this.rooms.delete(s.id);
       if (this.manager.rooms.get(rm.code) === rm) this.manager.rooms.delete(rm.code);
-    });
+    }, (row) => this.saveReview(row));
     this.rooms.set(s.id, room);
     this.manager.rooms.set(code, room);
     return room;
+  }
+
+  /** Questions (et réponses des comptes) d'un direct fini : en mémoire et en base, pour survivre à un redémarrage. */
+  saveReview(row) {
+    const key = reviewKey(row.id);
+    this.reviews.set(key, row);
+    store.setMeta(key, JSON.stringify(row)).catch((err) => console.error('[direct] liste :', err.message));
+  }
+
+  /** Un direct du jour terminé, tant que sa tuile est visible ; sinon refusé. */
+  async finished(slotId, t = Date.now()) {
+    const gone = 'La liste de ce direct n’est plus disponible';
+    const slot = slotsOf(dayOf(t)).find((s) => s.id === slotId);
+    const room = this.rooms.get(slotId);
+    if (!slot || publicSlot(slot, t).status !== 'done' || (room && room.phase !== 'end')) throw new Error(gone);
+    const key = reviewKey(slotId);
+    const row = this.reviews.get(key)?.id === slotId ? this.reviews.get(key) : parseJson(await store.getMeta(key).catch(() => null));
+    if (row?.id !== slotId) throw new Error(gone);
+    return row;
+  }
+
+  /** Liste « Revoir les questions » d'un direct pour un compte qui l'a joué (un invité a la sienne sur son appareil). */
+  async review(slotId, userId, t = Date.now()) {
+    const row = await this.finished(slotId, t);
+    const replies = userId ? row.replies?.[userId] : null;
+    if (!replies) throw new Error('Tu n’as pas joué ce direct');
+    const items = row.rounds.flatMap((r, i) => reviewItems(refreshImages(structuredClone(r)), { round: i, key: liveRoundKey(slotId, i), mode: 'mix', reply: replies[i] }));
+    return { items };
   }
 
   info(t = Date.now()) {
@@ -447,14 +509,20 @@ export class Live {
     return { next: publicSlot(next, t), upcoming, today, program: weekProgram() };
   }
 
-  /** Mes directs d'aujourd'hui (compte connecté) : { id du créneau : { score, correct, rounds } }. Rien pour un invité. */
-  async mine(userId, t = Date.now()) {
+  /** Mes directs d'aujourd'hui (compte connecté) : { id du créneau : { score, correct, rounds, grid, share } }.
+   *  grid et share (cases et jeton de partage) sont refaits depuis les réponses enregistrées. Rien pour un invité. */
+  async mine(userId, name, t = Date.now()) {
     if (!userId || !stats.enabled) return {};
     const slots = slotsOf(dayOf(t));
     if (!slots.length) return {};
     const rows = await stats.gamesOf(userId, 'live', slots.map((s) => `live-${s.id}`));
+    const answers = await stats.answersOf(userId, rows.map((r) => r.id));
     const out = {};
-    for (const r of rows) out[String(r.session_id).replace(/^live-/, '')] = { score: r.score ?? 0, correct: r.correct ?? 0, rounds: r.rounds ?? 0 };
+    for (const r of rows) {
+      const id = String(r.session_id).replace(/^live-/, '');
+      const slot = slots.find((s) => s.id === id);
+      out[id] = { score: r.score ?? 0, correct: r.correct ?? 0, rounds: r.rounds ?? 0, ...resultDetail(slot, r, answers.filter((a) => a.game_id === r.id), name) };
+    }
     return out;
   }
 

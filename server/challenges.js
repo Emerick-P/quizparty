@@ -3,7 +3,8 @@ import { Room } from './room.js';
 import { MODES, KINDS, MIX_PARTS, allowed, modeList } from './games/index.js';
 import { store } from './store.js';
 import { stats } from './stats.js';
-import { DailyRoom, gridText } from './daily.js';
+import { DailyRoom, gridText, refreshImages } from './daily.js';
+import { reviewItems, challengeRepliesKey, parseJson } from './review.js';
 
 /**
  * Défis entre potes : un joueur connecté fige une série de questions et partage un lien (/?c=CODE).
@@ -152,6 +153,36 @@ export class Challenges {
     return { id: c.id, by: c.ownerName, mode: c.mode, modeName: c.modeName, rounds: c.rounds.length, duration: c.settings.duration, endsAt: c.endsAt, createdAt: c.createdAt };
   }
 
+  /**
+   * Défi et résultat d'un joueur qui a le droit de revoir ses questions : il l'a joué, et il n'est pas en train
+   * de le jouer (sinon un second appareil donnerait les réponses). rooms : les parties en cours.
+   */
+  async reviewable(code, user, device, rooms) {
+    const challenge = await this.get(code);
+    if (!challenge) throw new Error('Défi introuvable');
+    const key = playerKey(user, device);
+    const mine = await this.result(challenge.id, key);
+    if (!mine) throw new Error('Joue le défi pour voir ses questions');
+    const playing = !mine.finished && [...rooms.values()].some((r) => r.isChallenge && r.challenge.id === challenge.id && r.key === key && !r.done);
+    if (playing) throw new Error('Termine ton défi pour voir ses questions');
+    return { challenge, key, mine };
+  }
+
+  /** Liste « Revoir les questions » d'un défi joué, quand on veut (même une fois le défi clos). */
+  async review(code, user, device, rooms) {
+    const { challenge: c, key, mine } = await this.reviewable(code, user, device, rooms);
+    const replies = parseJson(await store.getMeta(challengeRepliesKey(c.id, key)).catch(() => null));
+    const cells = [...String(mine.grid ?? '')];
+    const items = c.rounds.flatMap((r, i) => reviewItems(refreshImages(structuredClone(r)), {
+      round: i,
+      key: `c:${c.id}:${i}`,
+      mode: c.mode,
+      // Défi joué avant que les réponses soient gardées : la grille dit encore si c'était trouvé
+      reply: replies ? replies[i] : cells[i] ? { t: null, ok: cells[i] !== '🟥' } : null,
+    }));
+    return { items };
+  }
+
   /** « Mes défis » d'un compte : ceux qu'il a créés et ceux qu'il a joués, les plus récents d'abord. */
   async list(user, device, codes = []) {
     const key = playerKey(user, device);
@@ -195,6 +226,15 @@ export class ChallengeRoom extends DailyRoom {
   pause() { throw new Error('Pas de pause pendant un défi'); }
   updateSettings() { throw new Error('Les réglages du défi sont fixés par son créateur'); }
 
+  get reviewable() {
+    return true;
+  }
+
+  /** Toutes les questions du défi, même après « Arrêter » : la tentative est jouée. */
+  reviewEntry(r, i) {
+    return { key: `c:${this.challenge.id}:${i}`, reply: this.log[i]?.reply ?? null };
+  }
+
   async save(final) {
     const c = this.challenge;
     const user = this.user;
@@ -215,7 +255,9 @@ export class ChallengeRoom extends DailyRoom {
       ...(final ? { finished_at: new Date().toISOString() } : {}),
     };
     this.saved = row;
-    this.queue = (this.queue ?? Promise.resolve()).then(() => store.upsert('challenge_results', row)).catch((err) => console.error('[défis] résultat :', err.message));
+    const replies = JSON.stringify(c.rounds.map((_, i) => this.log[i]?.reply ?? null));
+    this.queue = (this.queue ?? Promise.resolve()).then(() => store.upsert('challenge_results', row)).catch((err) => console.error('[défis] résultat :', err.message))
+      .then(() => store.setMeta(challengeRepliesKey(c.id, this.key), replies)).catch((err) => console.error('[défis] réponses :', err.message));
     return this.queue;
   }
 

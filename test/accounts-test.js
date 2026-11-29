@@ -1,6 +1,6 @@
 // Test des comptes joueurs (Discord / Google via Supabase Auth), avec un faux Supabase :
 // - le serveur vérifie les jetons auprès de Supabase (/auth/v1/user) et décide seul qui est admin ;
-// - ⚑ Signaler ouvert à tous, sans pause ; accepter une réponse / supprimer une question : admin seulement ;
+// - Signaler (à la fin de la partie) ouvert à tous ; accepter une réponse / supprimer une question : admin seulement ;
 // - rôle admin lu dans la table profiles (colonne role) ;
 // - retirer un jeu : admin seulement, même s'il n'est pas l'hôte ; l'hôte non admin ne peut plus ;
 // - profil copié dans la table profiles ; renouvellement et suppression du compte ; pages légales.
@@ -153,26 +153,28 @@ try {
   await A.emit('room:settings', { input: 'text' });
   await A.emit('game:start');
   sc = await C.waitFor((s) => s.phase === 'question');
-  const rid = sc.round.id;
   pn = await C.emit('profile:name', { name: 'Bob' });
   assert.equal(pn.renamed, null, 'pas de changement de nom en pleine partie');
-
-  // ---- ⚑ pour tous, sans pause
-  assert.ok(!(await C.emit('game:report', { type: 'wrong', comment: 'La date est fausse', roundId: rid, resume: true })).error, 'un invité peut signaler une erreur');
   assert.equal((await C.emit('game:pause')).error, "Seul l'hôte peut faire ça");
-  sc = await C.waitFor((s) => s.round?.reported === 1);
-  assert.equal(sc.paused, null, 'un signalement de joueur ne met pas en pause');
-  assert.match((await C.emit('game:report', { type: 'remove', roundId: rid })).error, /admin/, 'supprimer : admin seulement');
-  assert.match((await C.emit('game:report', { type: 'accept', accept: 'x', roundId: rid })).error, /admin/, 'accepter : admin seulement');
-  assert.match((await A.emit('game:report', { type: 'remove', roundId: rid })).error, /admin/, "l'hôte non admin non plus");
-  assert.match((await C.emit('game:report', { type: 'wrong', roundId: 'autre' })).error, /passée/, 'question déjà passée');
-  assert.ok(!(await B.emit('game:report', { type: 'remove', comment: 'Doublon', roundId: rid })).error, "l'admin peut tout");
-  assert.ok(!(await B.emit('game:report', { type: 'accept', accept: 'Zelda BOTW', roundId: rid })).error);
 
   // ---- Retirer un jeu : admin seulement (l'hôte invité ne peut plus)
   assert.match((await A.emit('game:ban-cover')).error, /admin/);
   assert.match((await C.emit('game:ban-cover')).error, /admin/);
   assert.match((await B.emit('game:ban-cover')).error, /image/, "l'admin passe le contrôle (pas d'image en mode quiz)");
+
+  // ---- Signaler : à la fin de la partie, depuis la liste des questions
+  assert.equal((await C.emit('review:report', { from: 'room', type: 'wrong', round: 0 })).error.includes('fin de la partie'), true);
+  while (C.state.phase !== 'end') await A.emit('game:skip');
+  assert.ok(Array.isArray(C.state.review) && C.state.review.length, 'liste des questions à la fin');
+  assert.ok(C.state.review.every((x) => x.picks === undefined), 'saisies des autres : admin seulement');
+  assert.ok((await B.waitFor((s) => s.phase === 'end')).review.every((x) => Array.isArray(x.picks)));
+  assert.ok(!(await C.emit('review:report', { from: 'room', type: 'wrong', comment: 'La date est fausse', round: 0 })).error, 'un invité peut signaler une erreur');
+  assert.match((await C.emit('review:report', { from: 'room', type: 'remove', round: 0 })).error, /admin/, 'supprimer : admin seulement');
+  assert.match((await C.emit('review:report', { from: 'room', type: 'accept', accept: 'x', round: 0 })).error, /admin/, 'accepter : admin seulement');
+  assert.match((await A.emit('review:report', { from: 'room', type: 'remove', round: 0 })).error, /admin/, "l'hôte non admin non plus");
+  assert.match((await C.emit('review:report', { from: 'room', type: 'wrong', round: 99 })).error, /introuvable/);
+  assert.ok(!(await B.emit('review:report', { from: 'room', type: 'remove', comment: 'Doublon', round: 0 })).error, "l'admin peut tout");
+  assert.ok(!(await B.emit('review:report', { from: 'room', type: 'accept', accept: 'Zelda BOTW', round: 0 })).error);
 
   const fb = lines();
   assert.equal(fb.length, 3);
@@ -206,7 +208,7 @@ try {
   assert.ok(seen.some((x) => x.method === 'DELETE' && x.url === '/auth/v1/admin/users/22222222-2222-4222-8222-222222222222'));
   assert.ok(seen.some((x) => x.method === 'DELETE' && x.url === '/rest/v1/profiles?id=eq.22222222-2222-4222-8222-222222222222'));
 
-  console.log('✓ Comptes : vérification serveur, ⚑ pour tous sans pause, actions admin réservées, profils, renouvellement, suppression, pages légales');
+  console.log('✓ Comptes : vérification serveur, signalement ouvert à tous, actions admin réservées, profils, renouvellement, suppression, pages légales');
 } catch (err) {
   failed = true;
   console.error('✗', err);

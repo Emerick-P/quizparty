@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { store } from './store.js';
+import { challengeRepliesKey } from './review.js';
 
 /**
  * Comptes joueurs (facultatifs) : connexion Discord / Google via Supabase Auth.
@@ -146,8 +147,11 @@ export function createAuth(env = process.env, { fetch: f = globalThis.fetch } = 
       const user = await this.verify(token);
       if (!user) return false;
       for (const [h, v] of cache) if (v.user.id === user.id) cache.delete(h);
+      // Défis joués : relevés avant (la suppression efface ces lignes), pour effacer aussi les réponses gardées
+      const played = (await store.query?.('challenge_results', { eq: { user_id: user.id }, select: 'challenge_id', limit: 1000 }).catch(() => null)) ?? [];
       const r = await call('DELETE', `/auth/v1/admin/users/${encodeURIComponent(user.id)}`);
       if (!r.ok) throw new Error('Suppression impossible pour le moment, réessaie plus tard');
+      for (const row of played) await store.delMeta?.(challengeRepliesKey(row.challenge_id, `u:${user.id}`)).catch(() => {});
       if (store.name === 'supabase' && store.remove) await store.remove('profiles', user.id).catch(() => {});
       return true;
     },

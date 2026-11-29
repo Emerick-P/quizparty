@@ -144,7 +144,7 @@ const views = {
       <div class="play">
       <div class="qhead">
         <span class="pill">${state.daily?.number ? `n°${state.daily.number} · ` : ''}${r.index + 1} / ${r.total}</span>${state.daily ? dailyProgress() : ''}
-        <span class="timer" data-until="${r.endsAt}" data-mode="count" data-urgent="5000"></span>
+        ${headEnd(`<span class="timer" data-until="${r.endsAt}" data-mode="count" data-urgent="5000"></span>`)}
       </div>
       <div class="bar"><div class="bar-fill" data-until="${r.endsAt}" data-total="${r.durationMs}" data-mode="bar" data-urgent="5000"></div></div>
       ${['pitch', 'emoji', 'sound'].includes(r.kind) ? `<h1 class="prompt small">${esc(r.prompt)}</h1>` : ''}
@@ -154,7 +154,7 @@ const views = {
       <div class="q-answer">${body}</div>
       </div>
       ${state.daily ? '' : roster(r)}
-      ${state.daily ? dailyBar() : isHost() ? `<div class="host-bar">${reportButton()}<button class="btn small ghost" data-action="skip">Passer</button><button class="btn small ghost" data-action="stop">Arrêter</button></div>` : ''}
+      ${state.daily ? dailyBar() : isHost() ? `<div class="host-bar">${pauseButton()}<button class="btn small ghost" data-action="skip">Passer</button><button class="btn small ghost" data-action="stop">Arrêter</button></div>` : ''}
     </main>`;
   },
 
@@ -268,7 +268,7 @@ const views = {
     const swipe = !SCREEN && !state.daily && !(controller() && r.kind !== 'crossword');
     return `
     <main class="screen reveal-screen">
-      <div class="qhead"><span class="pill">${r.kind === 'crossword' ? 'Fin du chrono' : `${r.index + 1} / ${r.total}`}</span><span class="muted">${last ? 'Résultats' : r.kind === 'crossword' ? 'Grille suivante' : 'Question suivante'} dans <span data-until="${state.phaseEndsAt}" data-mode="count"></span> s</span></div>
+      <div class="qhead"><span class="pill">${r.kind === 'crossword' ? 'Fin du chrono' : `${r.index + 1} / ${r.total}`}</span>${headEnd(`<span class="muted">${last ? 'Résultats' : r.kind === 'crossword' ? 'Grille suivante' : 'Question suivante'} dans <span data-until="${state.phaseEndsAt}" data-mode="count"></span> s</span>`)}</div>
       <div class="bar thin"><div class="bar-fill" data-until="${state.phaseEndsAt}" data-total="${state.phaseEndsAt - state.phaseStartedAt}" data-mode="bar"></div></div>
       ${SCREEN ? '' : `<div class="rv-top">${banner}${state.daily ? dailyProgress() : ''}</div>`}
       <div class="rv-swipe ${swipe ? 'on' : ''}" data-swipe>
@@ -301,7 +301,7 @@ const views = {
         <button class="rv-dot" data-action="rvpage" data-value="0" role="tab"><i></i>Réponse</button>
         <button class="rv-dot" data-action="rvpage" data-value="1" role="tab"><i></i>Classement</button>
       </div>` : ''}
-      ${state.daily ? dailyBar(state.daily.live ? '' : `<button class="btn small primary" data-action="skip">${last ? 'Voir mon résultat' : 'Suivant'}</button>`) : isHost() ? `<div class="host-bar rv-host">${reportButton()}<button class="btn small ghost" data-action="skip">${last ? 'Voir les résultats' : 'Suivant'}</button><button class="btn small ghost" data-action="stop">Arrêter</button></div>` : playerBar()}
+      ${state.daily ? dailyBar(state.daily.live ? '' : `<button class="btn small primary" data-action="skip">${last ? 'Voir mon résultat' : 'Suivant'}</button>`) : isHost() ? `<div class="host-bar rv-host">${pauseButton()}<button class="btn small ghost" data-action="skip">${last ? 'Voir les résultats' : 'Suivant'}</button><button class="btn small ghost" data-action="stop">Arrêter</button></div>` : ''}
     </main>`;
   },
 
@@ -322,6 +322,7 @@ const views = {
       ${SCREEN ? '' : ratingEnd()}
       ${SCREEN ? '<p class="waiting tv-only">L’hôte peut relancer une partie depuis son téléphone</p>' : ''}
       <div class="podium">${step(ranked[1], 2)}${step(ranked[0], 1)}${step(ranked[2], 3)}</div>
+      ${!SCREEN && state.review?.length ? reviewButton('end') : ''}
       <section class="card">
         <ul class="list">
           ${ranked.map((p, i) => `

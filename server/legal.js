@@ -3,7 +3,7 @@
 import { APP_NAME, LOGO } from './brand.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const UPDATED = '28 novembre 2026';
+const UPDATED = '29 novembre 2026';
 
 function page(title, body) {
   return `<!DOCTYPE html>
@@ -63,6 +63,7 @@ export function privacyPage(email) {
 <h2>Ce que tu envoies</h2>
 <ul>
   <li>Les signalements (⚑) et les propositions de questions sont enregistrés avec ton pseudo et, si tu es connecté, ton identifiant de compte, pour pouvoir corriger le jeu.</li>
+  <li>Tes réponses aux défis entre potes et, avec un compte, aux quiz en direct sont gardées pour te les remontrer dans la liste des questions (invité : sous un identifiant de ton appareil). Celles d’un direct sont remplacées dès le lendemain.</li>
   <li>Si tu lies ton profil Steam, le jeu lit ses informations publiques (jeux, succès) pendant la partie. Elles ne sont pas conservées.</li>
 </ul>
 

@@ -1,7 +1,7 @@
-// Test de la pause de l'hôte et des retours sur une question (bouton ⚑ Signaler).
+// Test de la pause de l'hôte (bouton Pause). La liste de fin et le signalement sont testés par review-test.js.
 // Vérifie : seul l'hôte peut mettre en pause ; pendant la pause le chrono est figé pour tous
 // (aucune fin de question ni passage à la suite, réponses refusées) ; à la reprise, le temps restant
-// est exactement celui du moment de la pause ; les retours sont écrits sur disque avec la question.
+// est exactement celui du moment de la pause ; aucun signalement pendant la partie.
 // Usage : npm test
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -81,16 +81,11 @@ try {
   assert.equal(ans.error, 'Partie en pause', 'réponse refusée pendant la pause');
   console.log('✓ pause de l\'hôte vue par tous à la même heure, réponses refusées');
 
-  assert.ok((await B.emit('game:report', { type: 'remove' })).error, 'un joueur ne peut pas envoyer de retour');
-  assert.ok((await A.emit('game:report', { type: 'nimporte' })).error, 'type de retour inconnu refusé');
-  assert.ok((await A.emit('game:report', { type: 'accept' })).error, 'réponse à accepter obligatoire');
-  const r1 = await A.emit('game:report', { type: 'accept', accept: 'Ma réponse', comment: 'Surnom courant' });
-  assert.ok(r1.ok && r1.id);
-  s = await B.waitFor((st) => st.round?.reported === 1);
-  assert.ok(s.paused, 'toujours en pause après un retour sans reprise');
+  assert.match((await A.emit('review:report', { from: 'room', type: 'wrong', round: 0 })).error, /fin de la partie/, 'pas de signalement en cours de partie');
   await sleep(700);
   assert.equal(B.state.phase, 'question');
   assert.ok(B.state.paused);
+  assert.equal(B.state.review, null, 'pas de liste avant la fin');
 
   const resumedAt = Date.now();
   await A.emit('game:resume');
@@ -103,15 +98,6 @@ try {
   assert.ok(Date.now() - resumedAt < 1000);
   console.log(`✓ reprise : chrono décalé de ${shift} ms, ${Math.round(leftAfter / 100) / 10} s restantes comme à la pause`);
 
-  const fb = lines();
-  assert.equal(fb.length, 1);
-  assert.equal(fb[0].type, 'accept');
-  assert.equal(fb[0].accept, 'Ma réponse');
-  assert.equal(fb[0].kind, 'typed');
-  assert.equal(fb[0].mode, 'quiz');
-  assert.ok(fb[0].question.prompt && Array.isArray(fb[0].question.accepted), 'question complète enregistrée');
-  assert.ok(!('answers' in fb[0].question) && !('startsAt' in fb[0].question));
-  console.log('✓ retour écrit sur disque avec la question complète');
 
   // ---- Pause pendant la correction : la suite n'arrive pas tant qu'on n'a pas repris
   await B.emit('game:answer', { roundId: rid, answer: 'zzzz aaaa' });
@@ -124,14 +110,9 @@ try {
   await sleep(REVEAL_MS + 500);
   assert.equal(A.state.phase, 'reveal', 'la correction ne passe pas à la suite pendant la pause');
   assert.equal(A.state.round.id, revealId);
-  const r2 = await A.emit('game:report', { type: 'wrong', comment: 'Réponse discutable', resume: true });
-  assert.ok(r2.ok);
+  await A.emit('game:resume');
   s = await B.waitFor((st) => st.round && st.round.id !== revealId && !st.paused);
-  console.log('✓ pause pendant la correction, puis « Envoyer et reprendre » enchaîne la question suivante');
-  const fb2 = lines();
-  assert.equal(fb2.length, 2);
-  assert.equal(fb2[1].phase, 'reveal');
-  assert.ok(fb2[1].answers.some((a) => a.name === 'Bob' && a.answer === 'zzzz cccc' && a.correct === false), 'réponses des joueurs enregistrées');
+  console.log('✓ pause pendant la correction, puis la reprise enchaîne la question suivante');
 
   // ---- « Passer » pendant une pause lève la pause
   s = await B.waitFor((st) => st.phase === 'question');
@@ -145,7 +126,7 @@ try {
   s = await B.waitFor((st) => st.phase === 'lobby');
   assert.equal(s.paused, null);
   console.log('✓ Passer / Arrêter pendant une pause');
-  console.log('✓ pause et retours OK');
+  console.log('✓ pause OK');
 } catch (err) {
   failed = true;
   console.error('✗', err);

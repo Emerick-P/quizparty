@@ -232,7 +232,7 @@ function crosswordQuestion(r) {
       <div class="play cw">
       <div class="qhead">
         <span class="pill">Grille ${r.gridIndex + 1} · ${nFound} / ${need} mots${r.yourGrids ? ` · ${r.yourGrids} validée${r.yourGrids > 1 ? 's' : ''}` : ''}</span>
-        <span class="timer" data-until="${r.endsAt}" data-mode="clock" data-urgent="30000"></span>
+        ${headEnd(`<span class="timer" data-until="${r.endsAt}" data-mode="clock" data-urgent="30000"></span>`)}
       </div>
       <div class="bar"><div class="bar-fill" data-until="${r.endsAt}" data-total="${r.durationMs}" data-mode="bar" data-urgent="30000"></div></div>
       <div class="cw-entry">
@@ -246,6 +246,6 @@ function crosswordQuestion(r) {
       ${cwClues(r.grid, { found, current: cur })}
       </div>
       ${roster(r)}
-      ${isHost() ? `<div class="host-bar">${reportButton()}<button class="btn small ghost" data-action="skip">Terminer la partie</button><button class="btn small ghost" data-action="stop">Arrêter</button></div>` : ''}
+      ${isHost() ? `<div class="host-bar">${pauseButton()}<button class="btn small ghost" data-action="skip">Terminer la partie</button><button class="btn small ghost" data-action="stop">Arrêter</button></div>` : ''}
     </main>`;
 }
