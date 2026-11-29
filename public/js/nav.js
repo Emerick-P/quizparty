@@ -63,6 +63,7 @@ function menuBody() {
     ${STANDALONE ? '' : item(ico(appInstalled() ? 'check' : 'download'), appInstalled() ? 'App installée' : (TOUCH ? 'Installer l’app' : 'L’app sur ton téléphone'), 'data-action="getapp" role="menuitem"')}
     ${item(ico('users'), 'Amis', 'disabled role="menuitem"', 'Bientôt')}
     ${item(ico('palette'), 'Personnalisation', 'disabled role="menuitem"', 'Bientôt')}
+    ${state ? '' : item(ico('info'), 'À propos', 'data-action="about" role="menuitem"')}
   </nav>
   <div class="mn-row"><span>Thème</span>${themeToggle()}</div>
   ${u ? `<div class="mn-sep"></div>${item('⎋', 'Se déconnecter', 'data-action="logout" role="menuitem"').replace('mn-item', 'mn-item mn-out')}` : ''}`;
@@ -71,7 +72,7 @@ function menuBody() {
 function sheetView() {
   if (!ui.sheet || SCREEN) return '';
   const phase = displayPhase();
-  const ok = (name) => { const d = SHEETS[name]; return d && [].concat(d.phase).includes(phase) && !(phase !== 'home' && !state); };
+  const ok = (name) => { const d = SHEETS[name]; return d && [].concat(d.phase).includes(phase) && !(!['home', 'landing'].includes(phase) && !state); };
   if (!ok(ui.sheet)) { ui.sheet = null; ui.base = null; return ''; }
   // Menu ouvert depuis une page (stats, profil…) : la page reste dessous
   // Toujours dans le même ordre (fond, page, menu) : à la fermeture du menu, la page reste la même
@@ -98,6 +99,7 @@ function openSheet(name) {
   if (seen >= 0) ui.trail.length = seen; // déjà visitée : on revient en arrière plutôt que d'empiler
   ui.base = OVER.includes(name) && SHEETS[from]?.page ? from : null; // from : aussi la page sous le menu
   ui.sheet = name;
+  if (name !== 'login') landing.open = null; // une autre page demandée : on quitte l'écran d'accueil (landing.js)
   if (name === 'daily') loadDaily(); // résultat et classement à jour
   render();
   if (name === 'create') setTimeout(() => $('#name')?.focus(), 60);
@@ -129,7 +131,11 @@ actions.pick = async (btn) => {
   const r = await send('room:settings', { mode: btn.dataset.value });
   if (r.error) toast(r.error);
 };
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ui.sheet) closeSheet(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (ui.sheet) closeSheet();
+  else if (landing.open === 'about') actions.welcomeclose();
+});
 
 /**
  * Bouton ou geste Retour du navigateur (Android, iPhone, ordinateur), le même partout : chaque couche
@@ -145,6 +151,7 @@ if (!SCREEN) history.replaceState({ qp: 0 }, '');
 function navLayers() {
   const l = [];
   if (state) l.push('room');
+  else if (landing.open === 'about') l.push('about');
   if (ui.sheet) { for (const _ of ui.trail) l.push('page'); if (OVER.includes(ui.sheet) && ui.base) l.push('page'); l.push('sheet'); }
   if (proposeOpen()) l.push('propose');
   if (tv.sheet && tvSheet()) l.push('tv');
@@ -175,6 +182,7 @@ function navPop() {
   else if (top === 'tv') tv.sheet = false;
   else if (top === 'propose') closePropose();
   else if (top === 'sheet') dropSheet();
+  else if (top === 'about') landing.open = null;
   else { askLeave(true); return false; }
   return true;
 }

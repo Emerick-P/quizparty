@@ -1,6 +1,6 @@
 # Plan du code (généré par `npm run codemap`, ne pas modifier à la main)
 
-Données (`server/data/*.js`) et tests (`test/`) non listés. Ordre de chargement du client : core → device → net → session → actions → propose → media → crossword → widgets → tv-views → home → stats → ranking → nav → partage → daily → challenges → live → review → notify → views → render → main.
+Données (`server/data/*.js`) et tests (`test/`) non listés. Ordre de chargement du client : core → device → net → session → actions → propose → media → crossword → widgets → tv-views → home → stats → ranking → nav → partage → daily → challenges → live → review → notify → landing → views → render → main.
 
 ### server/auth.js (187 l.)
 Comptes joueurs (facultatifs) : connexion Discord / Google via Supabase Auth.
@@ -18,7 +18,7 @@ Nom de l'app, partout à l'écran : pages, logo, manifeste, notifications, aper�
 LOGO, APP_NAME
 
 ### server/challenges.js (317 l.)
-Défis entre potes : un joueur connecté fige une série de questions et partage un lien (/?c=CODE).
+Défis entre amis : un joueur connecté fige une série de questions et partage un lien (/?c=CODE).
 
 CHALLENGE_ROUNDS, CHALLENGE_DURATIONS, CHALLENGE_DAYS, CHALLENGE_DEFAULTS, EXCLUDED, ALPHABET, CODE_LEN, newCode, cleanCode, playerKey, ctxOf, challengeModes, publicResult, Challenges, ChallengeRoom, startChallenge
 
@@ -218,18 +218,18 @@ getName, answer, copiedUntil, COPIED_MS, copyText, copyCode, actions
 actions : rvpage, theme, create, join, leave, getapp, installhide, install, tvsheet, tvclose, tvoff, copycode, start, skip, stop, lobby, resetTotals, steamLink, steamSave, steamForget, steamHelp, steamHelpClose, noop, steamUnlink, kick, set, mixpart, answer, ban, replay, pause, login, logout, saveName, deleteAccount, resume
 
 ### public/js/challenges.js (195 l.)
-Défis entre potes.
+Défis entre amis.
 
 DEVICE_KEY, POTES_KEY, potes, potesDevice, potesRemember, potesLink, potesLeft, potesSettings, loadPotes, loadPote, potesTile, potesBody, poteBody, potesText, potesEnd
 
 actions : defis, defiset, deficreate, defiopen, defiplay, defihome
 
-### public/js/core.js (133 l.)
+### public/js/core.js (138 l.)
 Utilitaires partagés : $, esc, stockage local, thème, toast, code dans l’URL.
 
 app, esc, nf, hue, SHAPES, KIND_LABEL, kindLabel, LEVEL_LABEL, INPUT_LABEL, MIX_INPUT_LABEL, GUESS_KINDS, TYPED_KINDS, MODE_GROUPS, BRAND, APP_NAME, LOGO_HTML, ICONS, ico, MODE_ART, modeArt, store, SESSION_KEY, NAME_KEY, THEME_KEY, STEAM_KEY, AUTH_KEY, currentTheme, setTheme, themeToggle, emojiLine, toast, urlCode, setUrlCode
 
-ICONS : tv, bulb, copy, lock, info, trophy, gamepad, phone, download, bell, calendar, swords, flame, share, user, users, chart, palette, pencil, flag, bookmark, pause, timer, zap, vol0, vol1, vol2, vol3, check, x, back, help, scale, target, image, chat, smile, music, grid, shuffle
+ICONS : tv, bulb, copy, lock, info, trophy, gamepad, phone, download, bell, calendar, swords, flame, share, user, users, chart, palette, pencil, flag, bookmark, pause, timer, zap, vol0, vol1, vol2, vol3, check, x, back, help, scale, target, image, chat, smile, music, grid, play, sun, live, discord, google, shuffle
 
 MODE_ART : quiz, covers, sounds, bande
 
@@ -261,6 +261,13 @@ actions : tab, pickHue, pickLook
 
 SHEETS : name, login, create, join, live, bell, week, nfask, daily, defis, defi, revue, getapp, tvinfo, games, settings, howto, players, steam, scores, account, look, menu, stats, ranking, more
 
+### public/js/landing.js (128 l.)
+Écran d'accueil des nouveaux visiteurs, revu à la demande par « À propos » (menu).
+
+WELCOME_KEY, firstVisit, landing, landingShown, ESSAI, ESSAI_MQ, essai, essaiLeft, essaiCard, LP_TILES, landingView
+
+actions : essai, essaiagain, welcome, welcomeclose, about
+
 ### public/js/live.js (182 l.)
 Quiz en direct.
 
@@ -278,7 +285,7 @@ Jaquettes pixelisées, sons (« Quel jeu fait ce bruit ? »).
 
 images, loadImage, PIX_PREFETCH_MS, drawCover, drawClearCover, coverFigure, SILENT_MP3, sfx, SFX_LATE_MS, VOLUME_KEY, sfxVolume, volumeGain, volumeSettable, setVolume, volumeIcon, audioEl, audioBlocked, unlockAudio, loadSound, stopSound, playSound, syncSound, replaySound, soundFigure, updateSoundUi
 
-### public/js/nav.js (223 l.)
+### public/js/nav.js (231 l.)
 Bandeau du haut, menu du profil, ouverture/fermeture des panneaux.
 
 BAR_PHASES, hasBar, appBar, menuBody, sheetView, sheetHtml, OVER, openSheet, dropSheet, closeSheet, onPage, leaveAsk, navSkip, navRoom, navLayers, navSync, navPop, askLeave, leaveNow, leaveOverlay
@@ -298,7 +305,7 @@ NOTIFY_KEY, NOTIFY_ASKED_KEY, NO_PREFS, notify, NOTIFY_OK, NOTIFY_IOS, notifySho
 actions : notifyset, notifyhere, notifyyes, notifyoff, notifybell, bell
 
 ### public/js/partage.js (71 l.)
-Partage : le même geste partout (Défi du jour, direct, défi entre potes, salon).
+Partage : le même geste partout (Défi du jour, direct, défi entre amis, salon).
 
 scoreText, resultLink, randomLetter, hookCode, withHook, shareRow, shareImages, shareImageFile
 
@@ -347,12 +354,12 @@ Mode télé : vues de l’écran télé et du téléphone en manette.
 
 TOUCH, tvCard, tvSheet, tvPairView, tvLobbyView, tvQuestion, tvCrossword, padQuestion
 
-### public/js/views.js (344 l.)
+### public/js/views.js (346 l.)
 Écrans de jeu par phase (views[phase]) : salon, décompte, question, correction, podium…
 
 views
 
-views : tvpair, tvlobby, loading, home, lobby, countdown, question, reveal, end
+views : tvpair, tvlobby, loading, landing, home, lobby, countdown, question, reveal, end
 
 ### public/js/widgets.js (274 l.)
 Morceaux d’écran partagés : pause, Steam, avatars, classements, liste des joueurs.

@@ -808,7 +808,7 @@ html { overflow-x: clip; }
   .choices:not(.reveal):not(.n2):not(.compact) .choice { min-height: clamp(64px, 10.5dvh, 96px); }
 }
 
-/* ---------------------------------------------------------------- défis entre potes (public/js/challenges.js) */
+/* ---------------------------------------------------------------- défis entre amis (public/js/challenges.js) */
 .p-new { display: flex; flex-direction: column; gap: 10px; background: var(--surf); border: 1px solid var(--card-border); border-radius: var(--radius); padding: 14px; }
 .p-new .opt-hint { margin: 0; font-size: .82rem; color: var(--muted); line-height: 1.35; }
 .p-new .opt > span { color: var(--muted); font-size: .9rem; }

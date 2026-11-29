@@ -1,5 +1,5 @@
 // Test du partage : jeton de score signé, images dessinées en PNG, accroches, aperçus (balises Open Graph) de
-// l'accueil et d'un salon. Les aperçus du Défi du jour, des directs et des défis entre potes sont vérifiés dans leurs tests.
+// l'accueil et d'un salon. Les aperçus du Défi du jour, des directs et des défis entre amis sont vérifiés dans leurs tests.
 // Usage : node test/share-test.js (inclus dans npm test)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';

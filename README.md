@@ -237,7 +237,7 @@ render.yaml       description du service Render
   accepter en plus, bonne réponse fausse, question à supprimer, autre). Les deux premiers choix « accepter » et
   « supprimer » sont réservés à l'admin.
   - Salon : sur l'écran de résultat seulement.
-  - Défi entre potes : à tout moment une fois joué.
+  - Défi entre amis : à tout moment une fois joué.
   - Direct : tant que sa tuile est affichée (le jour même). Invité : sur l'appareil qui a joué.
   - Défi du jour : ni marque-page, ni liste, ni signalement (anti-triche).
 

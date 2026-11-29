@@ -1,8 +1,8 @@
-// QuizParty — Défis entre potes.
+// QuizParty — Défis entre amis.
 // Script classique (pas un module) : les fichiers de public/js partagent leurs déclarations, voir CLAUDE.md.
 'use strict';
 
-// =====================================================================  défis entre potes
+// =====================================================================  défis entre amis
 // Un joueur connecté fige une série de questions et partage un lien (/?c=CODE). Chacun le joue quand il veut,
 // une seule fois, avec un classement commun (invités compris). La partie elle-même réutilise l'affichage du
 // Défi du jour (state.daily, avec state.daily.challenge en plus).
@@ -56,10 +56,10 @@ async function loadPote() {
 }
 
 function potesTile() {
-  return `<button class="h-tile" data-action="defis"><span class="t-ico">${ico('swords')}</span><b>Défis entre potes</b><small>Crée un défi, partage le lien, classement commun</small></button>`;
+  return `<button class="h-tile" data-action="defis"><span class="t-ico">${ico('swords')}</span><b>Défis entre amis</b><small>Crée un défi, partage le lien, classement commun</small></button>`;
 }
 
-/** Page « Défis entre potes » : créer un défi, puis la liste de mes défis (créés ou joués). */
+/** Page « Défis entre amis » : créer un défi, puis la liste de mes défis (créés ou joués). */
 function potesBody() {
   if (!potes.list) { loadPotes(); return '<p class="muted">Chargement…</p>'; }
   const o = potes.opts, f = potes.form;
@@ -72,7 +72,7 @@ function potesBody() {
       <div class="opt p-q"><span>Questions</span>${seg('rounds', o.rounds, '')}</div>
       <div class="opt p-t"><span>Chrono</span>${seg('duration', o.durations, ' s')}</div>
       <button class="btn primary big" data-action="deficreate" ${potes.busy ? 'disabled' : ''}>Créer le défi</button>
-      <p class="opt-hint">Tes potes ont ${o.days} jours pour le jouer, une seule fois chacun. Les mêmes questions pour tout le monde.</p>
+      <p class="opt-hint">Tes amis ont ${o.days} jours pour le jouer, une seule fois chacun. Les mêmes questions pour tout le monde.</p>
     </section>`
     : `<p class="sh-note"><button class="link" data-action="sheet" data-value="login">Connecte-toi</button> pour créer un défi. Sans compte, tu peux jouer ceux qu’on t’envoie.</p>`;
   const list = potes.list;
@@ -85,7 +85,7 @@ function potesBody() {
       return `<li><button class="p-row" data-action="defiopen" data-value="${x.id}">
         <span class="grow"><b>${x.mine ? 'Mon défi' : `Défi de ${esc(x.by)}`}</b><small>${potesSettings(x)} · ${closed ? 'clos' : `encore ${potesLeft(x.endsAt)}`}</small></span>
         <span class="p-st ${x.played ? '' : closed ? 'off' : 'go'}">${status}</span></button></li>`;
-    }).join('')}</ul>` : '<p class="muted d-empty">Aucun défi pour l’instant. Crée le premier, ou ouvre le lien qu’un pote t’a envoyé.</p>'}</div>
+    }).join('')}</ul>` : '<p class="muted d-empty">Aucun défi pour l’instant. Crée le premier, ou ouvre le lien qu’un ami t’a envoyé.</p>'}</div>
   </div>`;
 }
 

@@ -7,6 +7,8 @@ const views = {
   tvlobby: tvLobbyView,
   loading: () => `<main class="screen center"><p class="muted">Reconnexion…</p></main>`,
 
+  landing: landingView, // nouveaux visiteurs et « À propos » (landing.js)
+
   home: () => {
     const tab = homeTab();
     return `

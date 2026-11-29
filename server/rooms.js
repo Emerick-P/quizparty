@@ -21,7 +21,7 @@ export class RoomManager {
     this.rooms = new Map();
     this.pins = new Map(); // code à 4 chiffres affiché par un écran télé en attente → socket
     this.daily = new Daily(); // défi du jour (voir daily.js)
-    this.challenges = new Challenges(); // défis entre potes (voir challenges.js)
+    this.challenges = new Challenges(); // défis entre amis (voir challenges.js)
     this.push = createPush({ formats: Object.keys(LIVE_FORMATS) }); // notifications des directs (voir push.js)
     this.live = new Live(this); // quiz en direct (voir live.js)
     setInterval(() => this.sweep(), 60_000).unref();
@@ -220,7 +220,7 @@ export class RoomManager {
     });
     on('daily:board', async () => ({ ok: true, leaderboard: await this.daily.board() }));
 
-    // Défis entre potes : réglages proposés, création (compte), page d'un défi, départ, « Mes défis »
+    // Défis entre amis : réglages proposés, création (compte), page d'un défi, départ, « Mes défis »
     on('challenge:options', () => ({ ok: true, modes: challengeModes(socket.data.user ?? null), rounds: CHALLENGE_ROUNDS, durations: CHALLENGE_DURATIONS, defaults: CHALLENGE_DEFAULTS, days: CHALLENGE_DAYS }));
     on('challenge:create', async (settings) => ({ ok: true, challenge: this.challenges.summary(await this.challenges.create(socket.data.user ?? null, settings ?? {})) }));
     on('challenge:info', ({ code, device }) => this.challenges.info(code, socket.data.user ?? null, device).then((r) => (r.error ? r : { ok: true, ...r })));
@@ -315,7 +315,7 @@ export class RoomManager {
     }));
     on('game:pause', hostOnly((room) => room.pause()));
     on('game:resume', hostOnly((room) => room.resume()));
-    // Liste « Revoir les questions » d'un défi entre potes ou d'un direct, hors partie
+    // Liste « Revoir les questions » d'un défi entre amis ou d'un direct, hors partie
     // (celle d'une partie qui vient de finir arrive avec l'état du salon, voir Room.view)
     on('review:get', async ({ type, id, device }) => {
       const user = socket.data.user ?? null;

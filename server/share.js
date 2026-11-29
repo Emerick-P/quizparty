@@ -6,7 +6,7 @@
  * rien à enregistrer, et on ne peut pas fabriquer un faux score. La clé vient de la clé Supabase ; sans elle
  * (en local), elle change à chaque démarrage et les anciens liens retombent sur l'aperçu général.
  *
- * Les défis entre potes n'ont jamais de score dans leur aperçu : le classement reste caché tant qu'on n'a pas joué.
+ * Les défis entre amis n'ont jamais de score dans leur aperçu : le classement reste caché tant qu'on n'a pas joué.
  *
  * Accroche : deux lettres dans le lien (?a=GB : disposition du lien général, puis phrase), tirées au moment du
  * partage (public/js/partage.js). Elles passent dans l'adresse de l'image, qui reste donc la même ensuite. Un lien
@@ -126,7 +126,7 @@ async function describe(id, rooms) {
   if (challenge) {
     const c = await withTimeout(rooms.challenges.get(challenge[1]));
     if (c) {
-      const by = nameOr(c.ownerName, 'Un pote');
+      const by = nameOr(c.ownerName, 'Un ami');
       const closed = Date.now() >= c.endsAt;
       const rules = `${c.rounds.length} questions, ${c.settings.duration} s chacune`;
       return {

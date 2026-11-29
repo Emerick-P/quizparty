@@ -57,7 +57,7 @@ const batch = (from, n, correct) => Array.from({ length: n }, (_, k) => ans(from
   assert.equal(g1.rating.after.rating, null, 'pas de nombre avant le placement');
   assert.equal(g1.rating.after.progress, 10);
 
-  // Salons et défis entre potes : jamais comptés dans la cote
+  // Salons et défis entre amis : jamais comptés dans la cote
   for (const source of ['party', 'challenge']) {
     const x = await stats.recordGame({ userId: 'u1', source, sessionId: `X-${source}`, mode: 'quiz', answers: batch(900, 10, true) });
     assert.equal(x.rating, null, `${source} : hors cote`);

@@ -7,13 +7,13 @@ import { DailyRoom, gridText, refreshImages } from './daily.js';
 import { reviewItems, challengeRepliesKey, parseJson } from './review.js';
 
 /**
- * Défis entre potes : un joueur connecté fige une série de questions et partage un lien (/?c=CODE).
+ * Défis entre amis : un joueur connecté fige une série de questions et partage un lien (/?c=CODE).
  * Chacun le joue quand il veut, une seule fois, et tout le monde est au même classement (invités compris).
  *
  * - Même mécanique que le Défi du jour (DailyRoom : partie solo, chrono serveur, correction, grille 🟩🟨🟥),
  *   seuls la série de questions, les réglages et l'enregistrement changent.
  * - Une tentative par compte ; un invité est reconnu par un identifiant d'appareil gardé dans son navigateur
- *   (contournable en navigation privée : assumé, on joue entre potes).
+ *   (contournable en navigation privée : assumé, on joue entre amis).
  * - Un défi reste ouvert CHALLENGE_DAYS jours, puis seul son classement final reste visible.
  * - Modes réservés (sons…) : seulement si le créateur y a droit (rôle friend/admin), comme l'hôte d'un salon.
  * - Tables : challenges (le défi figé) et challenge_results (une ligne par joueur et par défi).
@@ -273,7 +273,7 @@ export class ChallengeRoom extends DailyRoom {
       .catch((err) => console.error('[défis] stats :', err.message));
   }
 
-  /** Pas de score à partager pour un défi entre potes : on partage son lien (classement caché avant de jouer). */
+  /** Pas de score à partager pour un défi entre amis : on partage son lien (classement caché avant de jouer). */
   shareToken() {
     return null;
   }

@@ -23,7 +23,7 @@ Client francophone : code, commentaires, textes et messages en français.
   Supabase (`store.js`, `auth.js`, `stats.js`, `daily.js`) est facultatif : sans variables d'env, tout reste en local.
   Notifications des directs (`push.js`, côté client `notify.js` et `sw.js`) : facultatives aussi (clés `VAPID_*`).
   Partage (`share.js`, dessin dans `share-card.js`) : aperçus de liens posés dans la page selon l'adresse, images
-  `/partage/…` dessinées à la demande, scores portés par un jeton signé. Jamais de score dans un défi entre potes.
+  `/partage/…` dessinées à la demande, scores portés par un jeton signé. Jamais de score dans un défi entre amis.
   Accroche tirée au moment du partage et portée par le lien (`?a=GB` : disposition E/G/H du lien général, phrase A à D) ;
   titres et descriptions ne sont jamais tirés au hasard. Aucune vraie jaquette dans ces images.
   Un seul geste de partage partout (`public/js/partage.js`) : « Partager » (phrase courte + lien) et, pour un score,
@@ -56,7 +56,9 @@ Client francophone : code, commentaires, textes et messages en français.
 
 ## CSS (ordre de la cascade, chacun surcharge le précédent)
 `style.css` (base) → `theme.css` (salon) → `plateau.css` (**tokens de couleur** `:root`, thème clair `[data-theme="light"]`)
-→ `manette.css` (mode télé côté téléphone) → `salon.css` (accueil, salon, panneaux) ; `tv.css` en plus sur `/tv` ;
+→ `manette.css` (mode télé côté téléphone) → `salon.css` (accueil, salon, panneaux) → `landing.css` (écran des nouveaux visiteurs,
+`landing.js` : premier passage sans compte ni trace de jeu, jamais sur un lien de salon ou de défi ; menu « À propos ») ;
+`tv.css` en plus sur `/tv` ;
 `proposer.css` pour `/proposer`.
 Toute couleur passe par les variables de `plateau.css` (`--surf`, `--deep`, `--tile`, `--ink`, `--accent-text`…).
 Habillage « Cartouche » : graphite et vert citron (`--lime`), réponses en touches A B C D aux couleurs `--c0`…`--c3`,

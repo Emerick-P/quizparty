@@ -1,4 +1,4 @@
-// Test des défis entre potes, avec un faux Supabase (tables en mémoire) :
+// Test des défis entre amis, avec un faux Supabase (tables en mémoire) :
 // - création réservée aux comptes, réglages validés, modes réservés selon le rôle du créateur ;
 // - mêmes manches pour tous (et après un redémarrage), une tentative par compte et par appareil d'invité ;
 // - classement commun (invités compris, marqués), « Mes défis », défi clos après sa date de fin.
@@ -228,7 +228,7 @@ try {
   assert.equal(seenB.length, 5);
   assert.deepEqual(seenG, seenB, 'mêmes manches pour tous');
   const endB = await B.waitFor((s) => s.phase === 'end' && s.daily.leaderboard);
-  assert.equal(endB.daily.share, null, 'pas de score à partager pour un défi entre potes');
+  assert.equal(endB.daily.share, null, 'pas de score à partager pour un défi entre amis');
   assert.equal(endB.daily.me, `u:${USERS['tok-bruno-bbbbbbbbbbbbbbbbbbbbbbbb'].id}`);
   const endG = await G.waitFor((s) => s.phase === 'end' && s.daily.leaderboard?.length === 2);
   assert.ok(endG.daily.leaderboard.some((x) => x.guest && x.name === 'Gus'), 'invité au classement, marqué');
@@ -308,7 +308,7 @@ try {
   assert.match((await E2.emit('review:get', { type: 'challenge', id: code, device: 'device-emile-0123456789abc' })).error, /Joue le défi/);
 
   for (const c of [A, B, C, G, H, D, E2]) c.socket.close();
-  console.log('✓ défis entre potes : création (comptes), mêmes manches pour tous, une tentative, classement commun, Mes défis, défi clos');
+  console.log('✓ défis entre amis : création (comptes), mêmes manches pour tous, une tentative, classement commun, Mes défis, défi clos');
 } catch (err) {
   failed = true;
   console.error('✗', err);

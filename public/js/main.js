@@ -2,7 +2,7 @@
 // pour qu'aucune ne s'exécute avant que render() & co soient définis).
 'use strict';
 
-if (!SCREEN) accountConfig().then(() => { if (account.cfg?.enabled) render(); });
+if (!SCREEN) accountConfig().then((cfg) => { if (cfg) render(); });
 fetch('/api/avatars').then((r) => r.json()).then((x) => { Object.assign(looks, x); render(); }).catch(() => {});
 // Lien d'un score de direct (…/?r=<jeton>) : l'aperçu est fait par le serveur, on arrive sur l'accueil
 if (new URLSearchParams(location.search).has('r')) history.replaceState(null, '', location.pathname);
@@ -11,7 +11,7 @@ if (!SCREEN && new URLSearchParams(location.search).has('defi')) {
   history.replaceState(null, '', location.pathname);
   setTimeout(() => { if (!state) openSheet('daily'); }, 0);
 }
-// Lien d'un défi entre potes (…/?c=CODE)
+// Lien d'un défi entre amis (…/?c=CODE)
 const potesUrl = !SCREEN && new URLSearchParams(location.search).get('c');
 if (potesUrl) {
   history.replaceState(null, '', location.pathname);

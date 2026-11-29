@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
  *
  * - Chaque question a sa propre cote (sa difficulté). Répondre juste à une question bien cotée rapporte
  *   beaucoup, rater une question facile coûte. Ça marche donc même en jouant seul (Défi du jour).
- * - Seuls comptent le quiz en direct et le Défi du jour (RATING.weights) : les salons et les défis entre potes
+ * - Seuls comptent le quiz en direct et le Défi du jour (RATING.weights) : les salons et les défis entre amis
  *   sont hors cote (on y choisit son mode de jeu), mais restent dans les stats.
  * - Petit bonus contre les voisins du classement d'un direct, poids faible.
  * - Le hasard est pris en compte : en QCM à 4 choix, on a 25 % de chances de tomber juste sans savoir.
@@ -35,7 +35,7 @@ export const RATING = {
   maxRd: 350,
   placement: 30, // réponses comptées avant d'afficher la cote
   question: { rd: 160, minRd: 35, vol: 0.03, step: 150 }, // a priori : note 1 à 5 → 1200 à 1800
-  weights: { live: 1, daily: 0.5 }, // seules sources qui comptent pour la cote (poids des réponses) : ni les salons ni les défis entre potes
+  weights: { live: 1, daily: 0.5 }, // seules sources qui comptent pour la cote (poids des réponses) : ni les salons ni les défis entre amis
   versus: 0.12, // poids d'un duel contre un autre joueur de la partie
   versusMax: 0.6, // poids total des duels dans une partie
   minAnsweredShare: 0.5, // un joueur qui a répondu à moins de la moitié des manches (absent) : partie ignorée
