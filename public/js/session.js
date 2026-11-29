@@ -202,7 +202,7 @@ function displayPhase() {
   if (SCREEN) {
     if (!state) return 'tvpair';
     if (state.phase === 'lobby') return 'tvlobby';
-  } else if (!state) return resuming ? 'loading' : 'home';
+  } else if (!state) return resuming ? 'loading' : landingShown() ? 'landing' : 'home';
   if (state.phase === 'countdown' && state.round && shownNow() >= state.round.startsAt) return 'question';
   return state.phase;
 }

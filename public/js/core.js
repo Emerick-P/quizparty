@@ -71,6 +71,11 @@ const ICONS = {
   smile: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',
   music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
   grid: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+  play: '<path d="M7 5v14l12-7z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
+  live: '<circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4"/>',
+  discord: '<path d="M7 7c3-1.5 7-1.5 10 0 2 3 3 6 3 9-1.5 1.2-3 1.7-4.5 2l-1-2c-2 .5-4 .5-6 0l-1 2C6 17.7 5 17.2 4 16c0-3 1-6 3-9z"/><circle cx="9.5" cy="12" r="1"/><circle cx="14.5" cy="12" r="1"/>',
+  google: '<path d="M20 12h-8M20 12a8 8 0 1 1-2.3-5.6"/>',
   shuffle: '<path d="m18 14 4 4-4 4M18 2l4 4-4 4M2 18h1.4a4 4 0 0 0 3.3-1.7l6.6-9.6A4 4 0 0 1 16.6 5H22M2 6h1.4a4 4 0 0 1 3.3 1.7l1 1.4M22 18h-5.4a4 4 0 0 1-3.3-1.7l-.9-1.3"/>',
 };
 const ico = (name) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;

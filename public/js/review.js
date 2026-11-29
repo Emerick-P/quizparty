@@ -29,7 +29,7 @@ function headEnd(html) {
 
 // =====================================================================  liste de fin de partie
 // Salon : sur l'écran de résultat seulement (les lignes arrivent avec l'état, state.review).
-// Défi entre potes : dès qu'on l'a joué. Direct : tant que sa tuile est là (invité : gardée sur l'appareil).
+// Défi entre amis : dès qu'on l'a joué. Direct : tant que sa tuile est là (invité : gardée sur l'appareil).
 const LISTS_KEY = 'quizparty:revues'; // invité : les questions de ses derniers directs, { id du créneau : lignes }
 // src : { type: 'end' | 'challenge' | 'live', id }
 const revue = { src: null, items: null, admin: false, error: null, loading: false, open: null };

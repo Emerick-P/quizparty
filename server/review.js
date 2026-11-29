@@ -7,7 +7,7 @@ import { covers } from './images/index.js';
  * Jamais construite pendant une partie, ni pour le Défi du jour (anti-triche). Les sons n'y sont pas rejoués.
  */
 
-/** Réponses gardées en base (table meta) pour revoir un défi entre potes plus tard. */
+/** Réponses gardées en base (table meta) pour revoir un défi entre amis plus tard. */
 export const challengeRepliesKey = (code, playerKey) => `defi:${code}:${playerKey}`;
 
 export function parseJson(text) {

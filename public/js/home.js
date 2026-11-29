@@ -34,7 +34,7 @@ function bandeFeature() {
 }
 
 // =====================================================================  accueil : deux onglets
-// Jouer = les salons entre potes. Compétition = tout ce qui compte pour la cote (défaut pour un compte connecté).
+// Jouer = les salons entre amis. Compétition = tout ce qui compte pour la cote (défaut pour un compte connecté).
 // Le profil, les stats et le thème restent dans le menu de l'avatar. Un invité (ou un lien ?code=…) arrive sur Jouer.
 const HOME_TABS = [['comp', 'Compétition', 'trophy'], ['play', 'Jouer', 'gamepad']];
 const homeUi = { tab: null, rating: null, at: 0 };
@@ -86,7 +86,7 @@ function rankPreview() {
   if (n < 3) {
     const few = !n ? 'Personne n’est encore classé ce mois-ci.' : n > 1 ? `Seulement ${n} joueurs classés ce mois-ci.`
       : mine === 0 ? 'Personne d’autre n’est classé ce mois-ci pour l’instant.' : 'Un seul joueur est classé ce mois-ci.';
-    return `<div class="cote-board cote-alone"><p>${few} Invite tes potes à jouer !</p></div>`;
+    return `<div class="cote-board cote-alone"><p>${few} Invite tes amis à jouer !</p></div>`;
   }
   const from = Math.max(0, Math.min(mine - 2, n - 4)); // décalé en haut et en bas pour garder 4 lignes (mine = -1 : top 4)
   const rows = d.list.slice(from, from + 4).map((x, k) => [x, from + k]);
@@ -125,8 +125,8 @@ function homeComp() {
 function homePlay() {
   const invited = urlCode();
   return `<section class="h-play">
-      <h1>${invited ? `Salon ${esc(invited)}` : 'Jouer entre potes'}</h1>
-      <p>${invited ? 'Tes potes t’attendent : choisis ton pseudo et rejoins-les.' : 'Un salon, un code, et c’est parti. Sur la télé ou juste sur vos téléphones.'}</p>
+      <h1>${invited ? `Salon ${esc(invited)}` : 'Jouer entre amis'}</h1>
+      <p>${invited ? 'Tes amis t’attendent : choisis ton pseudo et rejoins-les.' : 'Un salon, un code, et c’est parti. Sur la télé ou juste sur vos téléphones.'}</p>
       <div class="h-btns">${invited
         ? '<button class="btn primary big cut" data-action="sheet" data-value="join">Rejoindre le salon</button>'
         : '<button class="btn primary cut" data-action="go" data-value="create">Créer un salon</button><button class="btn h-ghost" data-action="sheet" data-value="join">Rejoindre</button>'}</div>
@@ -214,7 +214,7 @@ function playersList(host) {
 /** Pages (« page: true », plein écran sur téléphone) et panneaux du bas, par écran. */
 const SHEETS = {
   name: { phase: 'home', page: true, render: () => ({ title: 'Profil', body: profileBody() }) },
-  login: { phase: ['home', 'lobby', 'end'], render: () => ({ title: 'Se connecter', body: loginBody() }) },
+  login: { phase: ['home', 'lobby', 'end', 'landing'], render: () => ({ title: 'Se connecter', body: loginBody() }) },
   create: { phase: 'home', render: () => ({ title: 'Créer un salon', body: `
     <form class="sh-form" data-form="create">
       <label class="field"><span>Ton pseudo</span><input id="name" maxlength="16" autocomplete="nickname" placeholder="Ex : Camille" value="${esc(store.get(NAME_KEY) || '')}" enterkeyhint="go"></label>
@@ -231,8 +231,8 @@ const SHEETS = {
   week: { phase: 'home', render: () => ({ title: 'Programme des directs', body: programBody() }) },
   nfask: { phase: 'home', render: () => ({ title: 'Activer les rappels sur cet appareil ?', body: notifyAskBody() }) },
   daily: { phase: 'home', page: true, render: () => ({ title: 'Défi du jour', body: dailyBody() }) },
-  defis: { phase: 'home', page: true, render: () => ({ title: 'Défis entre potes', body: potesBody() }) },
-  defi: { phase: 'home', page: true, render: () => ({ title: 'Défi entre potes', body: poteBody() }) },
+  defis: { phase: 'home', page: true, render: () => ({ title: 'Défis entre amis', body: potesBody() }) },
+  defi: { phase: 'home', page: true, render: () => ({ title: 'Défi entre amis', body: poteBody() }) },
   revue: { phase: ['home', 'end'], page: true, render: () => ({ title: 'Les questions', body: reviewBody() }) },
   getapp: { phase: ['home', 'lobby', 'end'], render: () => ({ title: TOUCH ? 'Installer l’app' : 'L’app sur ton téléphone', body: getAppBody() }) },
   tvinfo: { phase: 'home', render: () => ({ title: 'Jouer sur la télé', body: `
@@ -273,11 +273,11 @@ const SHEETS = {
 const providerIcon = (p) => `<span class="acc-ico acc-${p}" aria-hidden="true">${p === 'discord' ? ico('gamepad') : 'G'}</span>`;
 /** Bouton « Se connecter » en haut à droite (accueil, salon), seulement pour un invité. */
 const loginTop = () => (!account.user && account.cfg?.enabled ? `<button class="login-top" data-action="sheet" data-value="login" aria-label="Se connecter" title="Se connecter">${ico('user')}</button>` : '');
-const loginButtons = () => `<div class="acc-btns">${account.cfg.providers.map((p) => `<button class="btn acc-btn acc-${p}" data-action="login" data-value="${p}">${providerIcon(p)}Continuer avec ${PROVIDER_LABEL[p] || p}</button>`).join('')}</div>`;
+const loginButtons = () => `<div class="acc-btns">${(account.cfg?.providers ?? ['discord', 'google']).map((p) => `<button class="btn acc-btn acc-${p}" data-action="login" data-value="${p}">${providerIcon(p)}Continuer avec ${PROVIDER_LABEL[p] || p}</button>`).join('')}</div>`;
 const legalLinks = '<p class="sh-note small pf-links"><a href="/confidentialite" target="_blank" rel="noopener">Confidentialité</a> · <a href="/conditions" target="_blank" rel="noopener">Conditions</a></p>';
 /** Panneau « Se connecter » d'un invité : la connexion et rien d'autre (le reste est dans le menu de l'avatar). */
 function loginBody() {
-  return `<p class="sh-note">Pour garder ta cote et tes stats, et retrouver ton profil sur tous tes appareils. Sans compte, tu joues en invité, comme avant.</p>
+  return `<p class="sh-note">Ton compte se crée à la première connexion. Il garde ta cote et tes stats, et ton profil sur tous tes appareils. Sans compte, tu joues en invité.</p>
   ${loginButtons()}
   ${state ? '<p class="sh-note small">Tu reviens dans ce salon juste après la connexion.</p>' : ''}
   ${legalLinks}`;

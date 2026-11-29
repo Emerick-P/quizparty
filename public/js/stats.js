@@ -82,10 +82,10 @@ function statsBody() {
     return `<span class="st-pips" aria-label="${g.good} trouvés sur ${g.n}">${'<i class="ok"></i>'.repeat(good)}${'<i></i>'.repeat(n - good)}</span>`;
   };
   const summary = `
-    <div class="st-who">${face}<div><b>${esc(who.name || '')}</b><small>${s.daily ? `${s.games ?? 0} partie${s.games > 1 ? 's' : ''} entre potes et ${s.daily} défi${s.daily > 1 ? 's' : ''} du jour` : `${s.games ?? 0} partie${s.games > 1 ? 's' : ''} entre potes`}</small>${statsUi.rating ? `<span class="rt-line">${ratingText(statsUi.rating)}</span>` : ''}</div></div>
+    <div class="st-who">${face}<div><b>${esc(who.name || '')}</b><small>${s.daily ? `${s.games ?? 0} partie${s.games > 1 ? 's' : ''} entre amis et ${s.daily} défi${s.daily > 1 ? 's' : ''} du jour` : `${s.games ?? 0} partie${s.games > 1 ? 's' : ''} entre amis`}</small>${statsUi.rating ? `<span class="rt-line">${ratingText(statsUi.rating)}</span>` : ''}</div></div>
     <div class="st-big"><div class="st-big-in"><b>${pct(s.correct, s.answers)}<span> %</span></b><div><strong>de bonnes réponses</strong><small>${s.correct ?? 0} sur ${s.answers ?? 0} questions</small></div></div></div>
     <div class="st-tiles">
-      ${tile(s.games ?? 0, s.games > 1 ? 'parties' : 'partie', s.daily ? `et ${s.daily} défi${s.daily > 1 ? 's' : ''} du jour` : 'entre potes')}
+      ${tile(s.games ?? 0, s.games > 1 ? 'parties' : 'partie', s.daily ? `et ${s.daily} défi${s.daily > 1 ? 's' : ''} du jour` : 'entre amis')}
       ${tile(s.wins ?? 0, s.wins > 1 ? 'victoires' : 'victoire', s.games ? `${pct(s.wins, s.games)} % des parties` : '')}
       ${tile(s.podiums ?? 0, s.podiums > 1 ? 'podiums' : 'podium', 'dans le top 3')}
       ${tile(s.bestScore ?? '–', 'meilleur score', 'en une partie')}

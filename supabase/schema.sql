@@ -75,7 +75,7 @@ grant select, insert, update, delete on public.submissions, public.reports, publ
 
 -- Comptes joueurs (facultatifs, connexion Discord / Google via Supabase Auth).
 -- Copie du profil public (nom, avatar) faite par le serveur à la connexion, pour les futures fonctions
--- (stats, défis entre potes, pièces…). L'e-mail reste dans auth.users, jamais copié ici.
+-- (stats, défis entre amis, pièces…). L'e-mail reste dans auth.users, jamais copié ici.
 -- Supprimer un compte (auth.users) supprime son profil.
 create table if not exists public.profiles (
   id          uuid primary key references auth.users (id) on delete cascade,
@@ -207,7 +207,7 @@ alter table public.profiles add column if not exists avatar_look text;
 -- Profil Steam saisi dans la page Profil (code ami ou adresse), pour le mode « Ta bande »
 alter table public.profiles add column if not exists steam_input text;
 
--- Défis entre potes (server/challenges.js) : un joueur fige une série de questions et partage un lien.
+-- Défis entre amis (server/challenges.js) : un joueur fige une série de questions et partage un lien.
 -- challenges : le défi (manches figées), ouvert 7 jours. Plus tard, des ligues pourront regrouper des défis.
 create table if not exists public.challenges (
   id          text primary key,         -- code du lien (/?c=CODE), 6 caractères

@@ -1,4 +1,4 @@
-// QuizParty — Partage : le même geste partout (Défi du jour, direct, défi entre potes, salon).
+// QuizParty — Partage : le même geste partout (Défi du jour, direct, défi entre amis, salon).
 // Script classique (pas un module) : les fichiers de public/js partagent leurs déclarations, voir CLAUDE.md.
 'use strict';
 
@@ -31,7 +31,7 @@ actions.partager = async (btn) => {
   if (navigator.share && TOUCH) {
     try { await navigator.share({ text }); return; } catch (err) { if (err?.name === 'AbortError') return; }
   }
-  try { await copyText(text); toast('Copié : colle-le à tes potes !'); } catch { toast(text); }
+  try { await copyText(text); toast('Copié : colle-le à tes amis !'); } catch { toast(text); }
 };
 
 // Image de score (format story) : chargée dès que son bouton s'affiche, pour que la copie parte au toucher.

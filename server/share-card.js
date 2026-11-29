@@ -176,7 +176,7 @@ const RIGHT = { x: 640, y: 170, w: 490, h: 410 };
 /** La mascotte perchée sur la cartouche, tournée vers le titre. */
 const perched = (options) => mascot(RIGHT.x + 210, RIGHT.y - 167, 220, options);
 
-/** Invitation : cartouche citron avec un code (salon, défi entre potes) ou un numéro (Défi du jour). */
+/** Invitation : cartouche citron avec un code (salon, défi entre amis) ou un numéro (Défi du jour). */
 export function inviteCard({ hook, title, lines, label, value, code = true }) {
   const { x, y, w, h } = RIGHT;
   return svg(1200, 630, left(hook, title, lines) + cartridge(x, y, w, h, { lime: true })

@@ -1,7 +1,7 @@
 {
   "name": "%APP%",
   "short_name": "%APP%",
-  "description": "Le quiz jeu vidéo entre potes, en temps réel.",
+  "description": "Le quiz jeu vidéo entre amis, en temps réel.",
   "lang": "fr",
   "start_url": "/?app=1",
   "scope": "/",
