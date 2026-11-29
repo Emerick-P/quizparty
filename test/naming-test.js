@@ -1,0 +1,155 @@
+// Test des réponses tapées : niveau demandé (jeu ou série) dans les banques, écritures acceptées sans
+// ambiguïté, messages « Tu es proche » et « Oui, mais écris le nom complet », puis le moteur.
+// Usage : npm test
+import assert from 'node:assert/strict';
+import { QCM } from '../server/data/questions.js';
+import { PITCHES } from '../server/data/pitches.js';
+import { EMOJI_PUZZLES } from '../server/data/emojis.js';
+import { COVER_GAMES } from '../server/data/cover-games.js';
+import { seriesOf } from '../server/data/series.js';
+import { matches, normalize } from '../server/games/fuzzy.js';
+import { isNear } from '../server/games/near.js';
+import { ASK_PROMPT, askOf, gameKey, gameAnswers, seriesAnswers, wantsFullName } from '../server/games/naming.js';
+import { MODES } from '../server/games/index.js';
+import { Room } from '../server/room.js';
+
+// ------------------------------------------------------------------ les banques
+const bySlug = new Map(COVER_GAMES.map((g) => [g.slug, g]));
+const gameOf = (p) => (p.slug ? bySlug.get(p.slug) : { title: p.title, aliases: p.aliases });
+for (const [bank, list] of [['pitch', PITCHES], ['emojis', EMOJI_PUZZLES]]) {
+  for (const p of list) {
+    const title = gameOf(p).title;
+    assert.ok(p.ask === undefined || p.ask === 'jeu' || p.ask === 'serie', `${bank} « ${title} » : ask vaut 'jeu' ou 'serie'`);
+    if (p.ask === 'serie') assert.ok(seriesOf(title), `${bank} « ${title} » : demande la série, absente de series.js`);
+  }
+}
+for (const q of QCM.filter((x) => x.ask !== undefined)) {
+  assert.ok(q.typed, `« ${q.q} » : ask seulement sur une question jouable en réponse tapée`);
+  assert.ok(q.ask === 'jeu' || q.ask === 'serie', `« ${q.q} » : ask vaut 'jeu' ou 'serie'`);
+  if (q.ask === 'serie') assert.ok(seriesOf(q.choices[0]), `« ${q.q} » : « ${q.choices[0] } » absent de series.js`);
+}
+// Une écriture acceptée pour un jeu précis (titre, sous-titre, sigle) ne désigne qu'un jeu
+const owner = new Map();
+for (const g of [...COVER_GAMES, ...EMOJI_PUZZLES.filter((p) => !p.slug)]) {
+  for (const a of gameAnswers(g)) {
+    const k = normalize(a).replace(/ /g, '');
+    const prev = owner.get(k);
+    assert.ok(!prev || prev.id === gameKey(g), `« ${a} » désigne à la fois « ${prev?.title} » et « ${g.title} »`);
+    owner.set(k, { id: gameKey(g), title: g.title });
+  }
+}
+console.log('✓ banques : niveaux jeu / série valides, aucune écriture ambiguë');
+
+// ------------------------------------------------------------------ ce qui est accepté
+const find = (title) => {
+  const g = [...COVER_GAMES, ...EMOJI_PUZZLES.filter((p) => !p.slug)].find((x) => x.title === title);
+  assert.ok(g, `« ${title} » absent des banques`);
+  return g;
+};
+const jeu = (title) => ({ kind: 'cover', input: 'text', ask: 'jeu', title, base: find(title).base, accepted: gameAnswers(find(title)) });
+const serie = (title) => ({ kind: 'pitch', input: 'text', ask: 'serie', title, accepted: [...gameAnswers(find(title)), ...seriesAnswers(title)] });
+const ok = (r, ...guesses) => { for (const g of guesses) assert.ok(matches(g, r.accepted), `« ${g} » devrait être accepté pour ${r.title}`); };
+const ko = (r, ...guesses) => { for (const g of guesses) assert.ok(!matches(g, r.accepted), `« ${g} » devrait être refusé pour ${r.title}`); };
+
+const aoe = jeu('Age of Empires II: The Age of Kings');
+ok(aoe, 'Age of Empires 2', 'age of empires II', 'The Age of Kings', 'age of kings', 'AoE 2', 'aoe2');
+ko(aoe, 'Age of Empires', 'AoE', 'Age of Mythology');
+const witcher = jeu('The Witcher 3: Wild Hunt');
+ok(witcher, 'Wild Hunt', 'Witcher 3', 'TW3');
+ko(witcher, 'The Witcher', 'Witcher');
+ok(jeu('World of Warcraft'), 'WoW');
+ok(jeu('Final Fantasy VII'), 'FF7', 'ff vii');
+ok(jeu('The Legend of Zelda: Breath of the Wild'), 'BotW', 'Breath of the Wild', 'Zelda Breath of the Wild');
+ko(jeu('The Legend of Zelda: Breath of the Wild'), 'Zelda', 'TotK');
+ko(jeu('Monster Hunter: World'), 'World');
+ko(jeu('Dragon Age: Origins'), 'Origins');
+ok(serie('Pac-Man'), 'pacman');
+ok(serie('Mario Party'), 'Mario Party');
+ok(serie('Bayonetta'), 'Bayonetta 2', 'Bayonetta 3');
+ok(serie('God of War'), 'God of War Ragnarok');
+ok(serie('Mortal Kombat'), 'mortal kombat 11');
+ko(serie('God of War'), 'Gears of War');
+ko(serie('Mario Party'), 'Mario', 'Mario Kart');
+console.log('✓ jeu : sous-titre seul et sigles listés ; série : la licence suffit');
+
+// ------------------------------------------------------------------ les deux messages
+const full = (expected, r, ...guesses) => {
+  for (const g of guesses) {
+    assert.ok(!matches(g, r.accepted), `« ${g} » est accepté : mauvais exemple`);
+    assert.equal(wantsFullName(r, g), expected, `« ${g} » pour ${r.title ?? r.answer} : ${expected ? '« écris le nom complet »' : 'rien'} attendu`);
+  }
+};
+full(true, jeu('Shadow of the Colossus'), 'SotC', 'sotc', 'S.o.t.C');
+full(true, jeu("Marvel's Spider-Man"), 'MSM');
+full(true, jeu('Day of the Tentacle'), 'DotT');
+full(false, jeu('Shadow of the Colossus'), 'Colossus', 'abc', 'so', '');
+full(false, jeu('The Legend of Zelda: Breath of the Wild'), 'TLoZ', 'LoZ', 'TotK', 'Zelda'); // la série, ou un autre épisode
+full(false, jeu('Final Fantasy X'), 'FF', 'FF7', 'FF XII');
+full(false, { ...jeu('Shadow of the Colossus'), ask: undefined }, 'SotC'); // aucun niveau : aucun message
+// La série demandée : ses initiales désignent la bonne réponse
+full(true, serie('Risk of Rain 2'), 'RoR');
+full(false, serie('God of War'), 'GoW'); // God of War ou Gears of War ?
+// Bonne série, mauvais épisode : « Tu es proche », pas « écris le nom complet »
+assert.ok(isNear(aoe, 'Age of Empires') && !wantsFullName(aoe, 'Age of Empires'));
+assert.ok(isNear(jeu('Resident Evil 4'), 'RE') && !wantsFullName(jeu('Resident Evil 4'), 'RE'));
+console.log('✓ « Tu es proche » et « Oui, mais écris le nom complet » bien séparés');
+
+// ------------------------------------------------------------------ les manches fabriquées
+for (const level of ['easy', 'hard']) {
+  for (const [mode, list] of [['pitch', PITCHES], ['emoji', EMOJI_PUZZLES]]) {
+    const n = list.filter((p) => p.level === level).length;
+    for (const r of MODES[mode].build(n, new Set(), { input: 'text', level })) {
+      const p = list.find((x) => (mode === 'pitch' ? x.pitch === r.pitch : x.emojis === r.emojis));
+      assert.equal(r.ask, askOf(p, r.title), r.title);
+      assert.equal(r.prompt, ASK_PROMPT[r.ask]);
+      assert.ok(matches(r.title, r.accepted), `« ${r.title} » : titre accepté`);
+      if (r.ask === 'serie') assert.ok(matches(seriesOf(r.title).names[0], r.accepted), `« ${r.title} » : nom de la série accepté`);
+    }
+    for (const r of MODES[mode].build(10, new Set(), { input: 'choice', level })) {
+      assert.equal(r.ask, undefined);
+      assert.equal(r.prompt, 'Quel est ce jeu ?');
+    }
+  }
+}
+const typed = MODES.quiz.build(QCM.filter((q) => q.typed).length, new Set(), { input: 'text' });
+for (const r of typed) {
+  const q = QCM.find((x) => x.q === r.prompt);
+  assert.equal(r.ask, q.ask, r.prompt);
+  assert.ok(matches(r.answer, r.accepted), r.prompt);
+}
+const quizOf = (answer) => typed.find((r) => r.answer === answer && r.ask);
+ok({ ...quizOf('God of War'), title: 'God of War' }, 'God of War Ragnarok');
+ok({ ...quizOf('The Elder Scrolls'), title: 'The Elder Scrolls' }, 'TES', 'Skyrim');
+ok({ ...quizOf('The Legend of Zelda: Ocarina of Time'), title: 'Ocarina' }, 'OoT', 'Ocarina of Time', 'Zelda Ocarina of Time');
+ok({ ...quizOf('Dragon Age: Inquisition'), title: 'Inquisition' }, 'Inquisition');
+console.log(`✓ manches : intitulé assorti, ${typed.filter((r) => r.ask).length} questions du quiz demandent un jeu ou une série`);
+
+// ------------------------------------------------------------------ dans le moteur
+const room = new Room({}, 'TEST');
+room.broadcast = () => {};
+room.checkAllAnswered = () => {};
+for (const name of ['Ana', 'Bob']) room.players.set(name, { id: name, name, rtt: 0 });
+const now = Date.now();
+const round = { id: 'm1', ...jeu('Shadow of the Colossus'), kind: 'pitch', startsAt: now, endsAt: now + 20000, durationMs: 20000, answers: new Map(), misses: new Map(), nearTold: new Set(), fullTold: new Set() };
+room.round = round;
+room.phase = 'question';
+const say = (who, answer) => room.answer(who, { roundId: 'm1', answer });
+assert.deepEqual(say('Ana', 'SotC'), { wrong: true, triesLeft: 3, full: true }, 'l’essai n’est pas perdu');
+assert.equal(round.misses.get('Ana')?.length ?? 0, 0);
+assert.deepEqual(say('Ana', 'SotC'), { wrong: true, triesLeft: 2 }, 'une seule fois par manche');
+assert.deepEqual(say('Ana', 'Tetris'), { wrong: true, triesLeft: 1 });
+assert.equal(say('Ana', 'Shadow of the Colossus').correct, true);
+say('Bob', 'Tetris');
+say('Bob', 'Pong');
+const lastChance = say('Bob', 'SotC');
+assert.deepEqual(lastChance, { wrong: true, triesLeft: 1, full: true }, 'même au dernier essai');
+assert.ok(!JSON.stringify(lastChance).includes('Colossus'), 'jamais la réponse');
+// Le client reçoit le niveau (préfixe de la saisie), jamais les réponses
+room.rounds = [round];
+room.roundIndex = 0;
+const seen = room.view('Bob').round;
+assert.equal(seen.ask, 'jeu');
+assert.equal(seen.accepted, undefined);
+assert.equal(seen.title, undefined);
+console.log('✓ moteur : indice sans perdre d’essai, une fois par manche, réponse jamais envoyée');
+process.exit(0);

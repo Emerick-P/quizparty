@@ -156,9 +156,20 @@ const STATUS_BADGE = {
 };
 
 /** Joueurs pendant la question : qui a répondu, ou qui a trouvé quand on tape le nom. */
-/** « Tu es proche » : affiché NEAR_MS sous la saisie quand le serveur juge l'essai raté près du but. */
-const NEAR_MS = 1200;
-let nearHint = null; // { roundId, until }
+/**
+ * Indices sous la saisie, au seul auteur de l'essai : « Tu es proche » (essai raté près du but) ou la bonne
+ * réponse tapée en abrégé (« écris le nom complet »).
+ */
+const HINTS = { near: { text: 'Tu es proche', ms: 1200 }, full: { text: 'Oui, mais écris le nom complet', ms: 2600 } };
+let guessHint = null; // { roundId, kind, until }
+
+function showHint(roundId, kind) {
+  guessHint = { roundId, kind, until: Date.now() + HINTS[kind].ms };
+  setTimeout(render, HINTS[kind].ms + 20); // il disparaît de lui-même
+}
+
+/** Réponse tapée qui nomme un jeu ou une série : préfixe fixe dans la case de saisie. */
+const ASK_FIELD = { jeu: { prefix: 'Jeu :', label: 'Quel jeu ?' }, serie: { prefix: 'Série :', label: 'Quelle série ?' } };
 
 /** Saisie libre avec plusieurs essais (titre de jeu ou réponse du quiz). */
 function guessBody(r, mine, placeholder) {
@@ -168,12 +179,13 @@ function guessBody(r, mine, placeholder) {
     return `<div class="sent-box ${ok === false ? 'ko' : ''}">${title}<b>${esc(mine)}</b></div>`;
   }
   const left = r.tries - r.yourMisses;
-  const near = nearHint?.roundId === r.id && Date.now() < nearHint.until;
+  const hint = guessHint?.roundId === r.id && Date.now() < guessHint.until ? guessHint.kind : null;
+  const ask = ASK_FIELD[r.ask];
   return `<form class="guess" data-form="guess">
-      <input id="guess-input" maxlength="60" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="${esc(placeholder)}" enterkeyhint="send">
+      <span class="guess-field ${ask ? `ask-${r.ask}` : ''}">${ask ? `<span class="guess-ask" aria-hidden="true">${ask.prefix}</span>` : ''}<input id="guess-input" maxlength="60" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="${esc(ask ? 'Ta réponse' : placeholder)}"${ask ? ` aria-label="${ask.label}"` : ''} enterkeyhint="send"></span>
       <button class="btn primary" type="submit">OK</button>
     </form>
-    <div class="tries ${near ? 'near' : ''}" aria-label="${left} essais restants">${Array.from({ length: r.tries }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}<span class="muted">${left} essai${left > 1 ? 's' : ''}</span><b role="status">${near ? 'Tu es proche' : ''}</b></div>
+    <div class="tries ${hint ? 'hint' : ''}" aria-label="${left} essais restants">${Array.from({ length: r.tries }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}<span class="muted">${left} essai${left > 1 ? 's' : ''}</span><b role="status">${hint ? HINTS[hint].text : ''}</b></div>
     <p class="recall-hint muted"><kbd>↑</kbd> pour reprendre ta saisie précédente</p>`;
 }
 

@@ -11,8 +11,9 @@
  * Les éditions d'un même jeu acceptent aussi le titre de base (voir baseTitles), et les jeux de séries
  * iconiques leurs raccourcis usuels (« Zelda Breath of the Wild », « Isaac », « Skyrim » : voir shortTitles).
  * Pas de faute de frappe, pas de réponse partielle : « Monster Hunter » ou « Monster Hunter Wilds »
- * ne passent pas pour « Monster Hunter: World ». Les sigles (GTA, WoW…) sont acceptés seulement s'ils
- * sont listés comme alias du jeu dans server/data/cover-games.js.
+ * ne passent pas pour « Monster Hunter: World ». Les sigles (GTA, WoW…) et les sous-titres seuls sont
+ * acceptés seulement s'ils sont listés dans les banques (champs aliases / short). Ce qu'une question accepte
+ * selon qu'elle demande le jeu ou la série : voir naming.js.
  */
 
 const LEADING_ARTICLES = new Set(['the', 'le', 'la', 'les', 'l']);
@@ -24,7 +25,7 @@ const ROMAN = Object.fromEntries(
     .filter(([r]) => r !== 'i'), // « I » seul reste une lettre (pronom anglais : « I Am Bread »)
 );
 
-function tokensOf(s, roman = true) {
+export function tokensOf(s, roman = true) {
   return String(s ?? '')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')

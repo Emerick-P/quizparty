@@ -11,7 +11,8 @@ import assert from 'node:assert/strict';
 import { io } from 'socket.io-client';
 import { EMOJI_PUZZLES } from '../server/data/emojis.js';
 import { COVER_GAMES } from '../server/data/cover-games.js';
-import { normalize, answersFor } from '../server/games/fuzzy.js';
+import { normalize } from '../server/games/fuzzy.js';
+import { askOf } from '../server/games/naming.js';
 import { seriesOf } from '../server/data/series.js';
 
 // ------------------------------------------------------------------ contenu
@@ -50,34 +51,10 @@ assert.equal(new Set(EMOJI_PUZZLES.map((p) => p.emojis)).size, EMOJI_PUZZLES.len
 const nEasy = EMOJI_PUZZLES.filter((p) => p.level === 'easy').length;
 assert.ok(nEasy >= 40 && EMOJI_PUZZLES.length - nEasy >= 40, 'au moins 40 énigmes par niveau');
 
-// Anti-collision : une écriture acceptée ne doit pas désigner deux jeux (énigmes, noms de série compris,
-// et liste des jaquettes)
-const { MODES, emojiAnswers } = await import('../server/games/index.js');
-const owner = new Map();
-const claim = (a, title) => {
-  const k = normalize(a).replace(/ /g, '');
-  const prev = owner.get(k);
-  assert.ok(!prev || prev === title, `« ${a} » accepté à la fois pour « ${prev} » et « ${title} »`);
-  owner.set(k, title);
-};
-for (const p of EMOJI_PUZZLES) for (const a of emojiAnswers(gameOf(p))) claim(a, gameOf(p).title);
-for (const g of COVER_GAMES) for (const a of answersFor([g.title, ...(g.aliases ?? []), g.base])) claim(a, g.title);
-// Le nom de série seul n'est accepté que pour un jeu seul de sa série dans la banque
-const bySeries = new Map();
-for (const t of new Set([...EMOJI_PUZZLES.map((p) => gameOf(p).title), ...COVER_GAMES.map((g) => g.title)])) {
-  const se = seriesOf(t);
-  if (se) bySeries.set(se, [...(bySeries.get(se) ?? []), t]);
-}
-for (const [se, titles] of bySeries) {
-  for (const t of titles) {
-    const ok = emojiAnswers({ title: t }).some((a) => se.names.some((nm) => normalize(nm) === normalize(a)));
-    if (titles.length === 1) assert.ok(ok, `« ${se.names[0]} » doit être accepté pour « ${t} »`);
-  }
-}
-assert.ok(!emojiAnswers(bySlug.get('mario-kart-8')).includes('Mario Kart'), '« Mario Kart » refusé pour Mario Kart 8 (plusieurs Mario Kart dans la liste)');
-assert.ok(emojiAnswers(bySlug.get('oddworld-abes-oddysee')).includes('Oddworld'), '« Oddworld » accepté pour le seul Oddworld');
-const multi = [...bySeries].filter(([, t]) => t.length > 1).length;
-console.log(`✓ ${EMOJI_PUZZLES.length} énigmes en emojis valides (${nEasy} faciles, ${EMOJI_PUZZLES.length - nEasy} difficiles), sans réponse ambiguë, ${multi} séries à plusieurs épisodes`);
+// Les écritures acceptées et leur absence d'ambiguïté : voir naming-test.js
+const { MODES } = await import('../server/games/index.js');
+const nSeries = EMOJI_PUZZLES.filter((p) => askOf(p, gameOf(p).title) === 'serie').length;
+console.log(`✓ ${EMOJI_PUZZLES.length} énigmes en emojis valides (${nEasy} faciles, ${EMOJI_PUZZLES.length - nEasy} difficiles), ${nSeries} demandent la série, les autres le jeu`);
 
 // ------------------------------------------------------------------ partie
 // ------------------------------------------------------------------ toutes les manches, sans réseau

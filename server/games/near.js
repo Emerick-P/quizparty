@@ -8,7 +8,8 @@
  * - une partie du titre, ou deux mots marquants en commun ;
  * - quelques fautes de frappe (jamais sur un nombre : « 1994 » n'est pas « proche » de « 1996 »).
  */
-import { normalize, answersFor } from './fuzzy.js';
+import { normalize } from './fuzzy.js';
+import { gameAnswers } from './naming.js';
 import { SERIES, seriesOf } from '../data/series.js';
 import { COVER_GAMES } from '../data/cover-games.js';
 
@@ -25,7 +26,7 @@ const SERIES_NAMES = SERIES.flatMap((se) => se.names.map((n) => [normalize(n), s
 // Écritures qui désignent un jeu de la banque (dont son seul sous-titre, « Ocarina of Time ») → sa série
 const KNOWN = new Map(COVER_GAMES.flatMap((g) => {
   const se = seriesOf(g.title);
-  const names = [...answersFor([g.title, ...(g.aliases ?? []), ...(g.short ?? [])]), g.title.split(': ')[1]];
+  const names = [...gameAnswers(g), g.title.split(': ')[1]];
   return se ? names.filter(Boolean).map((n) => [compact(n), se]) : [];
 }));
 
