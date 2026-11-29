@@ -84,6 +84,22 @@ function logo(x, y, size) {
   return text(LOGO[0], x, y, size, { track: TRACK }) + text(LOGO[1], x + w, y, size, { fill: C.lime, track: TRACK });
 }
 
+// ---------------------------------------------------------------- accroches
+/** Les phrases sous le nom (coupées sur deux lignes pour les grandes cartes). Une est tirée par lien, voir share.js. */
+export const HOOKS = [
+  ['Tu penses connaître', 'les jeux vidéo ?'],
+  ['Qui connaît vraiment', 'ses classiques ?'],
+  ['Chacun croit tout savoir.', 'Prouvez-le.'],
+  ['Vos souvenirs de manette,', 'mis à l’épreuve.'],
+];
+/** Deuxième ligne, toujours la même : dit ce qu'est l'app et que l'essai ne coûte rien. */
+export const TAGLINE = 'Quiz jeu vidéo · gratuit · sans inscription';
+/** Jeux de la mini-question de l'accueil : des publics différents, noms seuls (aucune jaquette ni logo). */
+const HOME_GAMES = ['GTA 6', 'Pokémon', 'Street Fighter', 'World of Warcraft'];
+const KEY_COLORS = ['#ff6a47', '#4b8bff', '#ffbe2e', '#a066ff'];
+const KEY_FILLS = ['#4a2a24', '#22345a', '#4a3a1c', '#3a2a5a'];
+const hookOf = (hook) => HOOKS[hook] ?? HOOKS[0];
+
 // ---------------------------------------------------------------- mascotte
 let mascotParts = null;
 /** Le dessin livré (assets/mascotte.svg, 256 × 256), et le tracé de son corps pour le contour. */
@@ -147,32 +163,83 @@ const svg = (w, h, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}
 const fmt = (n) => new Intl.NumberFormat('fr-FR').format(n);
 
 // ---------------------------------------------------------------- aperçus de liens (1200 × 630)
-/** Colonne de gauche : logo, titre sur deux lignes, précisions. */
-const left = (title, lines) => logo(72, 105, 54)
-  + title.map((t, i) => text(t, 68, 265 + i * 98, 90, { max: 520 })).join('')
-  + lines.map((t, i) => text(t, 72, 480 + i * 54, 36, { style: 'semi', fill: C.muted, max: 520 })).join('');
+/** Colonne de gauche : logo, accroche et sa ligne d'aide, titre sur deux lignes, précisions. */
+const left = (title, lines, hook) => logo(72, 92, 54)
+  + text(hookOf(hook).join(' '), 74, 142, 30, { style: 'semi', fill: C.text, max: 540 })
+  + text(TAGLINE, 74, 182, 21, { style: 'mono', fill: C.muted, max: 540 })
+  + title.map((t, i) => text(t, 68, 305 + i * 92, 84, { max: 520 })).join('')
+  + lines.map((t, i) => text(t, 72, 490 + i * 52, 36, { style: 'semi', fill: C.muted, max: 520 })).join('');
 const RIGHT = { x: 640, y: 170, w: 490, h: 410 };
 /** La mascotte perchée sur la cartouche, tournée vers le titre. */
 const perched = (options) => mascot(RIGHT.x + 210, RIGHT.y - 167, 220, options);
 
 /** Invitation : cartouche citron avec un code (salon, défi entre potes) ou un numéro (Défi du jour). */
-export function inviteCard({ title, lines, label, value, code = true }) {
+export function inviteCard({ title, lines, label, value, code = true, hook }) {
   const { x, y, w, h } = RIGHT;
-  return svg(1200, 630, left(title, lines) + cartridge(x, y, w, h, { lime: true })
+  return svg(1200, 630, left(title, lines, hook) + cartridge(x, y, w, h, { lime: true })
     + text(label, x + w / 2, y + 185, 44, { style: 'semi', fill: C.ink, anchor: 'middle', max: w - 80 })
     + text(value, x + w / 2, y + 325, 130, { style: code ? 'mono' : 'bold', fill: C.ink, anchor: 'middle', max: w - 80 })
     + perched({ outline: true }));
 }
-/** Accueil : le nom en grand et la mascotte qui le lit (la bannière du logo). */
-export function homeCard({ lines }) {
-  return svg(1200, 630, logo(72, 300, 128)
-    + lines.map((t, i) => text(t, 76, 400 + i * 62, 46, { style: 'semi', fill: C.muted, max: 640 })).join('')
+/** Jaquette générique pixelisée : un soleil sur un horizon, aucun jeu réel. */
+function pixelArt(x, y, w, h, cols, rows, seed) {
+  const cw = w / cols;
+  const ch = h / rows;
+  let out = '';
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const d = Math.hypot((i + 0.5) / cols - 0.46, (j + 0.5) / rows - 0.56) * rows;
+      let c = j < rows * 0.42 ? '#3b4cc0' : j < rows * 0.66 ? '#7a5cff' : '#2a2f5c';
+      if (d < rows * 0.27) c = '#ffbe2e';
+      if (d < rows * 0.15) c = '#ff6a47';
+      if (j > rows * 0.8 && (i + j) % 3 === 0) c = C.card;
+      if ((i * 7 + j * 13 + seed) % 11 === 0) c = C.lime;
+      out += `<rect x="${(x + i * cw).toFixed(1)}" y="${(y + j * ch).toFixed(1)}" width="${(cw + 0.6).toFixed(1)}" height="${(ch + 0.6).toFixed(1)}" fill="${c}"/>`;
+    }
+  }
+  return out;
+}
+/**
+ * Accueil, trois présentations tirées au hasard (variant) :
+ * 'logo' (le nom et la mascotte), 'quiz' (une mini-question à droite), 'plein' (la question remplit l'image).
+ */
+export function homeCard({ variant = 'logo', hook = 0 }) {
+  const [a, b] = hookOf(hook);
+  if (variant === 'quiz') {
+    const x = 640; const y = 90; const w = 490; const h = 450;
+    const keys = HOME_GAMES.map((g, i) => {
+      const kx = x + 36 + (i % 2) * 215;
+      const ky = y + 318 + Math.floor(i / 2) * 58;
+      return `<rect x="${kx}" y="${ky}" width="203" height="50" rx="12" fill="${KEY_FILLS[i]}"/><rect x="${kx}" y="${ky + 44}" width="203" height="6" rx="3" fill="${KEY_COLORS[i]}"/>`
+        + `<rect x="${kx + 10}" y="${ky + 13}" width="24" height="24" rx="6" fill="${KEY_COLORS[i]}"/>`
+        + text('ABCD'[i], kx + 22, ky + 31, 17, { fill: C.ink, anchor: 'middle' })
+        + text(g, kx + 44, ky + 32, 20, { fill: C.text, max: 150 });
+    }).join('');
+    return svg(1200, 630, logo(72, 140, 66)
+      + text(a, 72, 290, 62, { max: 520 }) + text(b, 72, 362, 62, { max: 520 })
+      + text(TAGLINE, 74, 430, 22, { style: 'mono', fill: C.muted, max: 530 })
+      + cartridge(x, y, w, h, { cut: 56, r: 26 })
+      + text('C’est quel jeu ?', x + w / 2, y + 100, 44, { anchor: 'middle', max: w - 80 })
+      + pixelArt(x + 36, y + 126, w - 72, 172, 24, 9, 3) + keys);
+  }
+  if (variant === 'plein') {
+    return svg(1200, 630, pixelArt(0, 0, 1200, 630, 30, 16, 7)
+      + '<rect width="1200" height="630" fill="#141517" opacity="0.72"/>'
+      + logo(60, 100, 56)
+      + text('C’est quel jeu ?', 600, 330, 148, { anchor: 'middle', max: 1040 })
+      + text(`${a} ${b}`, 600, 420, 48, { style: 'semi', anchor: 'middle', max: 1040 })
+      + text(TAGLINE, 600, 560, 26, { style: 'mono', fill: C.muted, anchor: 'middle', max: 1040 })
+      + mascot(985, 435, 190));
+  }
+  return svg(1200, 630, logo(72, 250, 128)
+    + text(`${a} ${b}`, 76, 352, 50, { style: 'semi', fill: C.text, max: 620 })
+    + text(TAGLINE, 78, 418, 28, { style: 'mono', fill: C.muted, max: 620 })
     + mascot(700, 60, 500));
 }
 /** Résultat partagé : score et cases dans la cartouche. */
-export function scoreCard({ title, lines, score, cells, modes }) {
+export function scoreCard({ title, lines, score, cells, modes, hook }) {
   const { x, y, w, h } = RIGHT;
-  return svg(1200, 630, left(title, lines) + cartridge(x, y, w, h)
+  return svg(1200, 630, left(title, lines, hook) + cartridge(x, y, w, h)
     + text(fmt(score), x + w / 2, y + 195, 124, { style: 'mono', fill: C.lime, anchor: 'middle', max: w - 70 })
     + text(score > 1 ? 'points' : 'point', x + w / 2, y + 245, 34, { style: 'semi', fill: C.muted, anchor: 'middle' })
     + cellGrid(cells, modes, x + w / 2, y + 262, w - 90, 130)
@@ -181,8 +248,10 @@ export function scoreCard({ title, lines, score, cells, modes }) {
 
 // ---------------------------------------------------------------- image de score en story (1080 × 1920)
 // Les 250 px du haut et du bas restent sans information utile : les applis y posent leurs boutons.
-export function storyCard({ heading, score, correct, rounds, cells, modes, site }) {
-  return svg(1080, 1920, logo(80, 400, 116)
+export function storyCard({ heading, score, correct, rounds, cells, modes, site, hook }) {
+  return svg(1080, 1920, logo(80, 350, 108)
+    + text(hookOf(hook).join(' '), 84, 408, 38, { style: 'semi', fill: C.text, max: 600 })
+    + text(TAGLINE, 84, 446, 25, { style: 'mono', fill: C.muted, max: 600 })
     + cartridge(70, 460, 940, 1035, { cut: 140, r: 40 })
     + mascot(690, 224, 320)
     + text(heading, 150, 685, 58, { style: 'semi', fill: C.muted, max: 780 })

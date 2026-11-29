@@ -11,7 +11,7 @@
 import crypto from 'node:crypto';
 import { APP_NAME } from './brand.js';
 import { dayKey } from './daily.js';
-import { drawable, inviteCard, homeCard, scoreCard, storyCard, toPng } from './share-card.js';
+import { HOOKS, drawable, inviteCard, homeCard, scoreCard, storyCard, toPng } from './share-card.js';
 
 const CACHE_MAX = 100; // images gardées en mémoire
 const LOOKUP_MS = 1500; // la page ne doit jamais attendre la base plus longtemps
@@ -57,6 +57,9 @@ const headingOf = (r) => (r.type === 'jour' ? `Défi du jour n°${r.id}` : `Dire
 const points = (n) => `${new Intl.NumberFormat('fr-FR').format(n)} point${n > 1 ? 's' : ''}`;
 const nameOr = (name, fallback) => (name && drawable(name) ? name : fallback);
 
+/** Accroche d'un lien : tirée selon son identifiant, donc stable pour ce lien et différente d'un lien à l'autre. */
+const hookFor = (id) => crypto.createHash('sha256').update(String(id)).digest()[0] % HOOKS.length;
+const FREE = 'Quiz jeu vidéo gratuit, sans inscription.';
 const withTimeout = (p) => Promise.race([p, new Promise((resolve) => { setTimeout(resolve, LOOKUP_MS, null).unref(); })]).catch(() => null);
 
 /**
@@ -73,11 +76,12 @@ async function describe(id, rooms) {
       id,
       result,
       title: who ? `${who} a fait ${points(result.score)}` : `${points(result.score)} à battre`,
-      description: `${heading} : ${found}. À toi de faire mieux.`,
+      description: `${heading} : ${found}. À toi de faire mieux. ${FREE}`,
       card: () => scoreCard({
         ...result,
         title: result.type === 'jour' ? ['Défi', `du jour n°${result.id}`] : ['Direct', result.id],
         lines: [who ? `${who} : ${found}` : found, 'Fais mieux !'],
+        hook: hookFor(id),
       }),
     };
   }
@@ -86,15 +90,15 @@ async function describe(id, rooms) {
     return {
       id: number ? `jour-${number}` : 'jour',
       title: `Défi du jour${number ? ` n°${number}` : ''}`,
-      description: 'Le même quiz jeu vidéo pour tout le monde, une seule tentative.',
-      card: () => inviteCard({ title: ['Le défi', 'du jour'], lines: ['Le même quiz pour tous', 'Une seule tentative'], label: 'Aujourd’hui', value: number ? `n°${number}` : '?', code: false }),
+      description: 'Le même quiz pour tout le monde, une seule tentative. Quiz jeu vidéo gratuit, sans inscription.',
+      card: () => inviteCard({ title: ['Le défi', 'du jour'], lines: ['Le même quiz pour tous', 'Une seule tentative'], label: 'Aujourd’hui', value: number ? `n°${number}` : '?', code: false, hook: hookFor('jour') }),
     };
   }
   const daily = /^jour-(\d{1,6})$/.exec(id);
   if (daily) {
     return {
       id,
-      card: () => inviteCard({ title: ['Le défi', 'du jour'], lines: ['Le même quiz pour tous', 'Une seule tentative'], label: 'Défi', value: `n°${daily[1]}`, code: false }),
+      card: () => inviteCard({ title: ['Le défi', 'du jour'], lines: ['Le même quiz pour tous', 'Une seule tentative'], label: 'Défi', value: `n°${daily[1]}`, code: false, hook: hookFor(id) }),
     };
   }
   const room = /^salon-([A-Z]{4})$/.exec(id);
@@ -105,8 +109,8 @@ async function describe(id, rooms) {
       return {
         id,
         title: host ? `${host} t’invite à jouer` : 'Rejoins la partie',
-        description: `Salon ${r.code} : rejoins la partie depuis ton téléphone ou ton PC.`,
-        card: () => inviteCard({ title: host ? [host, 't’invite'] : ['Rejoins', 'la partie'], lines: ['Quiz jeu vidéo en direct', 'Sur ton téléphone ou ton PC'], label: 'Code du salon', value: r.code }),
+        description: `Salon ${r.code} : rejoins la partie depuis ton téléphone ou ton PC. ${FREE}`,
+        card: () => inviteCard({ title: host ? [host, 't’invite'] : ['Rejoins', 'la partie'], lines: ['Quiz jeu vidéo en direct', 'Sur ton téléphone ou ton PC'], label: 'Code du salon', value: r.code, hook: hookFor(id) }),
       };
     }
   }
@@ -120,16 +124,20 @@ async function describe(id, rooms) {
       return {
         id,
         title: closed ? `Le défi de ${by}` : `${by} te lance un défi`,
-        description: `${rules}, mode ${c.modeName}. ${closed ? 'Défi terminé : le classement est là.' : 'Une seule tentative.'}`,
-        card: () => inviteCard({ title: closed ? ['Le défi', `de ${by}`] : [by, 'te défie'], lines: [rules, `Mode ${c.modeName}`], label: 'Code du défi', value: c.id }),
+        description: `${rules}, mode ${c.modeName}. ${closed ? 'Défi terminé : le classement est là.' : 'Une seule tentative.'} ${FREE}`,
+        card: () => inviteCard({ title: closed ? ['Le défi', `de ${by}`] : [by, 'te défie'], lines: [rules, `Mode ${c.modeName}`], label: 'Code du défi', value: c.id, hook: hookFor(id) }),
       };
     }
   }
+  // Accueil : l'image change d'un chargement à l'autre (hasard) ; le texte reste le même
+  const variant = ['logo', 'quiz', 'plein'][crypto.randomInt(3)];
+  const hook = crypto.randomInt(HOOKS.length);
   return {
     id: 'accueil',
+    variant: `${variant}${hook}`,
     title: `${APP_NAME}, le quiz jeu vidéo entre amis`,
-    description: 'Tout le monde joue en même temps, sur son téléphone ou son PC. Questions, jaquettes, emojis et plus.',
-    card: () => homeCard({ lines: ['Le quiz jeu vidéo', 'entre amis, en direct'] }),
+    description: 'Tout le monde joue en même temps, sur son téléphone ou son PC. Questions, jaquettes, emojis et plus. Quiz jeu vidéo gratuit, sans inscription.',
+    card: () => homeCard({ variant, hook }),
   };
 }
 
@@ -196,13 +204,13 @@ export function installShare(app, { rooms, siteOrigin }) {
     const p = await describe(file.slice(0, -4), rooms).catch(() => null);
     if (!p) return res.sendStatus(404);
     // Salon et défi : le titre peut changer (nouvel hôte, défi terminé) ; l'image suit
-    return send(res, `apercu:${p.id}:${p.title ?? ''}`, () => toPng(p.card()), 3600);
+    return send(res, `apercu:${p.id}:${p.title ?? ''}:${p.variant ?? ''}`, () => toPng(p.card()), 3600);
   });
   app.get('/partage/story/:file', (req, res) => {
     const file = String(req.params.file);
     const result = file.endsWith('.png') && file.length <= 500 ? readToken(file.slice(0, -4)) : null;
     if (!result) return res.sendStatus(404);
     const site = new URL(siteOrigin(req)).host;
-    return send(res, `story:${site}:${file}`, () => toPng(storyCard({ ...result, heading: headingOf(result), site })), 86400);
+    return send(res, `story:${site}:${file}`, () => toPng(storyCard({ ...result, heading: headingOf(result), site, hook: hookFor(file.slice(0, -4)) })), 86400);
   });
 }
