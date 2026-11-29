@@ -156,9 +156,10 @@ export const SERIES = [
 ];
 
 /**
- * Premiers épisodes : titre dans les banques → noms sous lesquels on le désigne. Quand la question demande ce jeu,
- * ces noms sont acceptés seuls et suivis de « 1 » (« Halo », « Halo 1 »). Seulement le vrai premier épisode de la
- * licence, jamais simplement le plus ancien des banques (Uncharted 2, le Hitman de 2016).
+ * Premiers épisodes : titre dans les banques → noms de sa licence. Quand la question demande ce jeu, chacun de ces
+ * noms suivi de « 1 » est accepté (« Halo 1 »). Le nom seul ne l'est pas, sauf si c'est le titre même du jeu
+ * (« Portal ») : une réponse « Jeu : » désigne un seul épisode. Seulement le vrai premier épisode de la licence,
+ * jamais simplement le plus ancien des banques (Uncharted 2, le Hitman de 2016).
  */
 export const FIRST_EPISODES = {
   'Super Mario Bros.': ['Super Mario'],
@@ -184,7 +185,6 @@ export const FIRST_EPISODES = {
   'A Plague Tale: Innocence': ['A Plague Tale'],
   'Super Monkey Ball': ['Super Monkey Ball', 'Monkey Ball'],
   'Danganronpa: Trigger Happy Havoc': ['Danganronpa'],
-  'Clair Obscur: Expedition 33': ['Clair Obscur'],
   'Metal Gear Solid': ['Metal Gear Solid', 'MGS'],
   'Kingdom Hearts': ['Kingdom Hearts', 'KH'],
   'Super Smash Bros.': ['Super Smash Bros.', 'Smash Bros', 'Smash'],

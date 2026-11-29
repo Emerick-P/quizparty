@@ -63,12 +63,20 @@ ok(jeu('The Legend of Zelda: Breath of the Wild'), 'BotW', 'Breath of the Wild',
 ko(jeu('The Legend of Zelda: Breath of the Wild'), 'Zelda', 'TotK');
 ko(jeu('Monster Hunter: World'), 'World');
 ko(jeu('Dragon Age: Origins'), 'Origins');
-// Premier épisode : le nom de la licence suffit, seul ou suivi de « 1 »
-ok(jeu('Halo: Combat Evolved'), 'Halo', 'halo 1');
+// Premier épisode : la licence suivie de « 1 » ; le nom seul seulement quand c'est le titre du jeu
+ok(jeu('Halo: Combat Evolved'), 'halo 1', 'Combat Evolved');
+ko(jeu('Halo: Combat Evolved'), 'Halo');
 ok(jeu('Jak and Daxter: The Precursor Legacy'), 'jak and daxter', 'Jak 1');
-ok(jeu("Professeur Layton et l'Étrange Village"), 'professeur layton', 'Layton 1');
-ok(jeu('The Legend of Zelda'), 'Zelda', 'Zelda 1');
-ok(jeu('Portal'), 'portal 1');
+ko(jeu('Jak and Daxter: The Precursor Legacy'), 'Jak');
+ok(jeu("Professeur Layton et l'Étrange Village"), 'Layton 1', 'professeur layton 1');
+ko(jeu("Professeur Layton et l'Étrange Village"), 'professeur layton', 'Layton');
+ok(jeu('The Legend of Zelda'), 'The Legend of Zelda', 'Zelda 1');
+ko(jeu('The Legend of Zelda'), 'Zelda');
+ok(jeu('Portal'), 'Portal', 'portal 1');
+ok(jeu('Clair Obscur: Expedition 33'), 'Clair Obscur');
+for (const [title, guess] of [['Halo: Combat Evolved', 'Halo'], ["Professeur Layton et l'Étrange Village", 'professeur layton'], ['The Legend of Zelda', 'Zelda']]) {
+  assert.ok(isNear(jeu(title), guess) && !wantsFullName(jeu(title), guess), `« ${guess} » : « Tu es proche » attendu`);
+}
 ko(jeu('Portal 2'), 'Portal', 'Portal 1');
 ko(jeu('Halo 3'), 'Halo', 'Halo 1');
 ko(jeu('Hitman'), 'Hitman 1'); // celui des banques (2016) n'est pas le premier

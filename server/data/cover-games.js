@@ -386,7 +386,7 @@ export const COVER_GAMES = [
   { slug: 'black-myth-wukong', title: 'Black Myth: Wukong', year: 2024, aliases: ['Wukong'], short: ['Wukong'] },
   { slug: 'helldivers-2', title: 'Helldivers 2', year: 2024 },
   { slug: 'indiana-jones-and-the-great-circle', title: 'Indiana Jones and the Great Circle', year: 2024, aliases: ['The Great Circle'], short: ['The Great Circle'] },
-  { slug: 'clair-obscur-expedition-33', title: 'Clair Obscur: Expedition 33', year: 2025, aliases: ['Expedition 33'], short: ['Expedition 33'] },
+  { slug: 'clair-obscur-expedition-33', title: 'Clair Obscur: Expedition 33', year: 2025, aliases: ['Expedition 33', 'Clair Obscur'], short: ['Expedition 33', 'Clair Obscur'] },
   { slug: 'split-fiction', title: 'Split Fiction', year: 2025 },
 
   // Indés (suite)

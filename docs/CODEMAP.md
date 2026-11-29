@@ -252,14 +252,14 @@ Appareil : écran télé (/tv), app installée (PWA), vibrations.
 
 SCREEN, TV_KEY, tv, controller, fullHint, STANDALONE, IOS, pwa, INSTALLED_KEY, INSTALLED_MSG, appInstalled, NOINSTALL_KEY, installTop, getAppBody, keepAwake, buzz, buzzedFor, buzzOnPhase
 
-### public/js/home.js (378 l.)
+### public/js/home.js (381 l.)
 Accueil et salon : pages, panneaux, profil, avatar.
 
 WIDE_MQ, wide, ui, modeGroups, bandeFeature, HOME_TABS, homeUi, homeTab, tabButtons, tabBar, barTabs, COTE_KEY, coteCache, rankIndex, saveCote, loadHomeRating, ordinal, rankPreview, coteCard, homeComp, homePlay, settingsTags, heroCard, settingsBody, playersList, SHEETS, providerIcon, loginTop, loginButtons, legalLinks, loginBody, lookUi, lookBody, profileBody, steamProfileBlock, accountBlock
 
 actions : tab, pickHue, pickLook
 
-SHEETS : name, login, create, join, live, bell, week, nfask, daily, defis, defi, revue, getapp, tvinfo, games, settings, players, steam, scores, account, look, menu, stats, ranking, more
+SHEETS : name, login, create, join, live, bell, week, nfask, daily, defis, defi, revue, getapp, tvinfo, games, settings, howto, players, steam, scores, account, look, menu, stats, ranking, more
 
 ### public/js/live.js (182 l.)
 Quiz en direct.
@@ -354,10 +354,10 @@ views
 
 views : tvpair, tvlobby, loading, home, lobby, countdown, question, reveal, end
 
-### public/js/widgets.js (246 l.)
+### public/js/widgets.js (274 l.)
 Morceaux d’écran partagés : pause, Steam, avatars, classements, liste des joueurs.
 
-isHost, pauseButton, pauseOverlay, gamePicture, aboutLine, steamHelpOpen, steamHelpOverlay, steamCard, LOOK_KEY, looks, photoOf, lookView, myLookRaw, myLook, lookOfName, avatar, myAvatar, sortedByScore, sortedByTotal, globalBoard, shownStatus, STATUS_BADGE, HINTS, guessHint, showHint, ASK_FIELD, guessBody, roster, cwRoster
+isHost, pauseButton, pauseOverlay, gamePicture, aboutLine, steamHelpOpen, steamHelpOverlay, steamCard, LOOK_KEY, looks, photoOf, lookView, myLookRaw, myLook, lookOfName, avatar, myAvatar, sortedByScore, sortedByTotal, globalBoard, shownStatus, STATUS_BADGE, HINTS, guessHint, showHint, ASK_FIELD, howtoLink, howtoBody, guessBody, roster, cwRoster
 
 STATUS_BADGE : answered, found, missed
 

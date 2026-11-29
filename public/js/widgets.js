@@ -171,6 +171,33 @@ function showHint(roundId, kind) {
 /** Réponse tapée qui nomme un jeu ou une série : préfixe fixe dans la case de saisie. */
 const ASK_FIELD = { jeu: { prefix: 'Jeu :', label: 'Quel jeu ?' }, serie: { prefix: 'Série :', label: 'Quelle série ?' } };
 
+/** Bouton qui ouvre l'aide « Comment répondre » (salon et saisie). */
+const howtoLink = () => '<button type="button" class="howto-link" data-action="sheet" data-value="howto">Comment répondre ?</button>';
+
+/** Aide des réponses tapées : les mêmes règles que server/games/naming.js, near.js et fuzzy.js. */
+function howtoBody() {
+  return `<div class="howto">
+    <h3>La case dit ce qui est attendu</h3>
+    <p><b>Jeu :</b> un épisode précis. Sont acceptés :</p>
+    <ul>
+      <li>son titre, sans le sous-titre quand le numéro suffit (« Age of Empires 2 ») ;</li>
+      <li>son sous-titre seul, s’il ne désigne qu’un jeu (« Wild Hunt ») ;</li>
+      <li>son sigle courant (« WoW », « FF7 ») ;</li>
+      <li>pour un premier épisode, la licence suivie de « 1 » (« Halo 1 »).</li>
+    </ul>
+    <p>Le nom de la licence seul ne suffit pas, sauf si c’est le titre du jeu (« Portal »).</p>
+    <p><b>Série :</b> le nom de la licence suffit (« Zelda »).</p>
+    <p><b>Rien devant la case :</b> la réponse à la question, un nom ou un nombre.</p>
+    <h3>L’écriture</h3>
+    <p>Majuscules, accents, ponctuation, espaces et « The » ne comptent pas. « V » vaut « 5 ». Les fautes de frappe sont refusées.</p>
+    <h3>Les messages</h3>
+    <p><b>Tu es proche :</b> par exemple un autre épisode de la série, une partie du titre ou une petite faute.</p>
+    <p><b>Oui, mais écris le nom complet :</b> tu as trouvé, mais cette abréviation n’est pas acceptée. L’essai n’est pas compté.</p>
+    <p>Chaque message s’affiche une fois par question.</p>
+  </div>
+  <button class="btn primary" data-action="sheetclose">Compris</button>`;
+}
+
 /** Saisie libre avec plusieurs essais (titre de jeu ou réponse du quiz). */
 function guessBody(r, mine) {
   if (mine !== null) {
@@ -186,7 +213,8 @@ function guessBody(r, mine) {
       <button class="btn primary" type="submit">OK</button>
     </form>
     <div class="tries ${hint ? 'hint' : ''}" aria-label="${left} essais restants">${Array.from({ length: r.tries }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}<span class="muted">${left} essai${left > 1 ? 's' : ''}</span><b role="status">${hint ? HINTS[hint].text : ''}</b></div>
-    <p class="recall-hint muted"><kbd>↑</kbd> pour reprendre ta saisie précédente</p>`;
+    <p class="recall-hint muted"><kbd>↑</kbd> pour reprendre ta saisie précédente</p>
+    ${howtoLink()}`;
 }
 
 function roster(r) {
