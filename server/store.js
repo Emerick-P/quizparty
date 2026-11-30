@@ -58,14 +58,18 @@ function supabaseBackend(url, key) {
       const out = await call('GET', `/rest/v1/${table}?id=eq.${encodeURIComponent(id)}&select=*`);
       return out?.[0] ?? null;
     },
-    /** Lignes filtrées : eq { colonne: valeur }, gte { colonne: valeur }, order 'colonne.desc', limit. */
     /** Plusieurs lignes en une requête (clé primaire id). */
     async upsertMany(table, rows) {
       if (rows.length) await call('POST', `/rest/v1/${table}`, { body: rows, headers: { Prefer: 'resolution=merge-duplicates' } });
     },
-    /** inList : { colonne: [valeurs] } (valeurs entre guillemets : les ids contiennent des « : »). */
-    async query(table, { eq = {}, gte = {}, inList = {}, order, limit = 200, select = '*' } = {}) {
+    /**
+     * Lignes filtrées : eq / gte / lt { colonne: valeur }, inList { colonne: [valeurs] } (valeurs entre guillemets :
+     * les ids contiennent des « : »), order 'colonne.desc', limit, offset (pages de 1 000 lignes au plus chez Supabase).
+     */
+    async query(table, { eq = {}, gte = {}, lt = {}, inList = {}, order, limit = 200, offset = 0, select = '*' } = {}) {
       const q = new URLSearchParams({ select, limit: String(limit) });
+      if (offset) q.set('offset', String(offset));
+      for (const [k, v] of Object.entries(lt)) q.append(k, `lt.${v}`);
       for (const [k, v] of Object.entries(eq)) q.append(k, `eq.${v}`);
       for (const [k, vs] of Object.entries(inList)) q.append(k, `in.(${vs.map((v) => `"${String(v).replace(/["\\]/g, '')}"`).join(',')})`);
       for (const [k, v] of Object.entries(gte)) q.append(k, `gte.${v}`);
@@ -158,15 +162,16 @@ function localBackend(dir) {
       fs.mkdirSync(dir, { recursive: true });
       write(table, [...read(table).filter((r) => !ids.has(r.id)), ...rows]);
     },
-    async query(table, { eq = {}, gte = {}, inList = {}, order, limit = 200 } = {}) {
+    async query(table, { eq = {}, gte = {}, lt = {}, inList = {}, order, limit = 200, offset = 0 } = {}) {
       let rows = read(table).filter((r) => Object.entries(eq).every(([k, v]) => String(r[k]) === String(v))
         && Object.entries(gte).every(([k, v]) => r[k] >= v)
+        && Object.entries(lt).every(([k, v]) => r[k] < v)
         && Object.entries(inList).every(([k, vs]) => vs.map(String).includes(String(r[k]))));
       if (order) {
         const [col, dir] = order.split(',')[0].split('.');
         rows.sort((a, b) => (a[col] < b[col] ? -1 : a[col] > b[col] ? 1 : 0) * (dir === 'desc' ? -1 : 1));
       }
-      return rows.slice(0, limit);
+      return rows.slice(offset, offset + limit);
     },
     async remove(table, id) {
       write(table, read(table).filter((r) => r.id !== id));

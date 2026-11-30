@@ -3,7 +3,7 @@
 // - hasard du QCM : une bonne réponse à 4 choix rapporte moins qu'une bonne réponse tapée ;
 // - une question déjà vue ne compte plus ; absent (moins de la moitié des manches) : partie ignorée ;
 // - les questions bougent (réussie → plus facile) ; placement après RATING.placement réponses ;
-// - saison suivante : reset léger vers 1500 ; incertitude qui grandit avec l'absence, note inchangée.
+// - mois suivant : pas de reset (Lore continu) ; incertitude qui grandit avec l'absence, note inchangée.
 // Usage : node test/rating-test.js (inclus dans npm test)
 import fs from 'node:fs';
 import os from 'node:os';
@@ -103,7 +103,8 @@ const batch = (from, n, correct) => Array.from({ length: n }, (_, k) => ans(from
   const next = Date.parse(`${seasonOf()}-01T12:00:00Z`) + 40 * 86_400_000;
   const s2 = await stats.ratingOf('u1', next);
   assert.notEqual(s2.season, row.season);
-  assert.equal(s2.rating, Math.round(1500 + RATING.season.keep * (row.rating - 1500)), 'reset léger de saison');
+  assert.equal(s2.rating, Math.round(row.rating), 'pas de reset mensuel');
+  assert.ok(s2.rd > row.rd, 'l’absence gonfle l’incertitude');
   assert.equal(s2.placed, true, 'le placement reste acquis');
   console.log('✓ absence et changement de saison');
 }

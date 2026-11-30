@@ -65,17 +65,24 @@ LIVE_FORMATS : midi, soir, nuit, finale
 
 DEFAULT_SLOTS : week, sat, sun
 
+### server/lore.js (153 l.)
+Lore (cote de savoir) : règles de calcul de la classée et des adversaires simulés, sans aucun accès
+
+LORE, DAY, pCorrect, gauss, seeded, botTargets, bandOf, botProfile, duelFactor, duelScore, loreAfter, countedRounds, isSuspect, defaultTime
+
+LORE : rounds, duration, seats, k, weights, botRd, seenDays, minCounted, band, spread, form, modeSpread, stableRd, placementGames
+
 ### server/push.js (206 l.)
 Notifications du navigateur (Web Push) pour les quiz en direct.
 
 TABLE, ACCOUNTS, SENT_KEY, MAX_ROWS, BATCH, RETRY_MS, MAX_SLOTS, PUSH_HOSTS, SLOT_ID, parisFmt, parisNow, idOf, bytes, NONE, wants, prefsOf, columnsOf, isEmpty, createPush
 
-### server/rating.js (355 l.)
+### server/rating.js (418 l.)
 Cote des joueurs (type Glicko-2), calculée surtout contre la cote des QUESTIONS.
 
-RATING, RATED_MODES, SCALE, DAY, ROOT, norm, questionKey, roundKey, guessOf, outcomeOf, priors, priorOf, questionStart, monthFmt, seasonOf, tierOf, publicRating, gOf, logistic, inflate, terms, glicko, versusScore, createRatings
+RATING, RATED_MODES, SCALE, DAY, ROOT, norm, questionKey, roundKey, guessOf, outcomeOf, priors, priorOf, questionStart, monthFmt, seasonOf, tierOf, publicRating, gOf, logistic, inflate, terms, glicko, questionAfter, versusScore, createRatings
 
-RATING : start, rd, vol, tau, minRd, maxRd, placement, question, weights, versus, versusMax, minAnsweredShare, season
+RATING : start, rd, vol, tau, minRd, maxRd, placement, question, weights, versus, versusMax, minAnsweredShare, seenDays
 
 ### server/review.js (97 l.)
 Liste « Revoir les questions » de fin de partie : une ligne par manche (une par grille pour les mots croisés),
@@ -87,7 +94,7 @@ challengeRepliesKey, parseJson, replyOf, wrongTexts, imageOf, crosswordItems, re
 
 COUNTDOWN_MS, REVEAL_MS, ANSWER_GRACE_MS, MAX_LATENCY_COMP_MS, LOBBY_REMOVE_AFTER_MS, HOST_HANDOFF_AFTER_MS, GUESSES_SHOWN, MAX_PLAYERS, SCREEN_GRACE_MS, OPTIONS, cleanName, shortId, Room
 
-### server/rooms.js (382 l.)
+### server/rooms.js (388 l.)
 Pas de I ni O pour éviter les confusions avec 1 et 0
 
 ALPHABET, EMPTY_ROOM_TTL_MS, PUSH_SAVES_PER_MIN, REPORTS_PER_MIN, RoomManager
@@ -108,7 +115,7 @@ Partage : aperçus des liens (balises Open Graph posées dans la page selon l'ad
 
 CACHE_MAX, PITCH, DEFAULT_VARIANT, LOOKUP_MS, MODE_CODES, KIND_MODES, CODE_MODES, CELL_CODES, CODE_CELLS, GRID_CELLS, secret, sign, oneOf, randomVariant, variantOf, modeOf, cellsOfGrid, scoreToken, readToken, parisWhen, headingOf, points, nameOr, withTimeout, describe, idOfQuery, esc, previewTags, installShare
 
-### server/stats.js (211 l.)
+### server/stats.js (224 l.)
 Stats des joueurs connectés (comptes Supabase).
 
 contentIndex, contentIdOf, INPUT_OF_KIND, answerRow, createStats, normalize, computeStats, stats
@@ -118,7 +125,7 @@ Profils Steam des joueurs (API Steam Web, gratuite, profils publics seulement).
 
 API, KEY, CACHE_MS, TIMEOUT_MS, PRIVACY_URL, cache, steamEnabled, gameImage, parseProfile, call, loadProfile, ACH_GAMES, appCache, appAchievements, pool, inFlight, loadAchievements, fetchAchievements
 
-### server/store.js (205 l.)
+### server/store.js (210 l.)
 Stockage des soumissions des amis et des signalements ⚑ de l'hôte.
 
 ROOT, BUCKET, supabaseBackend, localBackend, createStore, store
@@ -209,6 +216,42 @@ ROOT, EXT, MIME, RETRY_MISSING_AFTER_MS, readJson, writeJson, sharpLib, loadShar
 Sons du mode « Quel jeu fait ce bruit ? ».
 
 ROOT, FILE_RE, readJson, SoundLibrary, sounds
+
+### server/ranked/bots.js (77 l.)
+Adversaires simulés de la classée (R5.5, R5.6) : toutes leurs réponses sont préparées au lancement.
+
+pickOne, valueFor, timeFor, planBot, shiftFor
+
+### server/ranked/calibration.js (262 l.)
+Calibration de nuit (R12) : un job du serveur, chaque nuit à 3 h (heure de Paris), avant la tâche
+
+CALIBRATION, DAY, parisDay, parisHour, pct, nf, signed, duelPoints, nextShifts, duelScale, summaryText, createCalibration
+
+CALIBRATION : hour, days, replays, minReplays, deadZone, nights, step, max, maxGames
+
+### server/ranked/data.js (150 l.)
+Lectures en base pour la classée, avec de petits caches en mémoire (une seule instance) :
+
+DAY, PAGE, createLoreData
+
+### server/ranked/index.js (294 l.)
+
+
+QUEUE, DAY, Ranked
+
+QUEUE : waitMs, widenEveryMs, widenBy, maxWidth, tickMs
+
+### server/ranked/room.js (205 l.)
+Partie classée à 6 places (R5, R6, R10) : les vrais joueurs ont une connexion ; fantômes et adversaires
+
+MatchRoom, permutation
+
+### server/ranked/series.js (332 l.)
+Séries de la classée (R2 à R4) : suite figée de 12 questions, créée au niveau d'un joueur, servie 6 h
+
+SERIES, DAY, shuffled, tick, buildCandidates, chooseRounds, SeriesBook, playOf
+
+SERIES : parts, minEligible, openMs, maxGames, maxOpen, maxRecent, windows, purgeDays, blockDays
 
 ### public/js/actions.js (253 l.)
 Actions des boutons (data-action) : créer/rejoindre, répondre, réglages de l’hôte…

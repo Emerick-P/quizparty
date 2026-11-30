@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'docs', 'CODEMAP.md');
-const DIRS = ['server', 'server/games', 'server/images', 'public/js', 'scripts'];
+const DIRS = ['server', 'server/games', 'server/images', 'server/ranked', 'public/js', 'scripts'];
 const EXTRA = ['public/proposer.js'];
 const DECL = /^(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function\*?\s+(\w+)|class\s+(\w+)|(?:const|let)\s+(\w+)\s*=)/;
 const ACTION = /^(?:actions\.(\w+)\s*=|Object\.assign\(actions)/;

@@ -34,8 +34,13 @@ function contentIdOf(r, mode) {
 const INPUT_OF_KIND = { qcm: 'choice', typed: 'text', crossword: 'text' };
 
 /** Ligne de réponse d'un joueur pour une manche (sans user_id / session : ajoutés à l'envoi). */
-export function answerRow({ round, roundIndex, mode, result, answered }) {
+export function answerRow({ round, roundIndex, mode, result, answered, value = null }) {
   const m = round.mixPart ?? mode;
+  // Choix enregistré : nombre de l'Estimation partout ; index du choix seulement dans l'ordre d'origine d'une
+  // série de la classée (ailleurs l'ordre des choix change d'une partie à l'autre, l'index ne dirait rien)
+  const choice = !answered || value == null ? null
+    : round.kind === 'estimation' ? (Number.isFinite(Number(value)) ? Number(value) : null)
+    : round.origin && Number.isInteger(value) ? value : null;
   return {
     roundIndex,
     mode: m,
@@ -51,6 +56,7 @@ export function answerRow({ round, roundIndex, mode, result, answered }) {
     questionKey: result?.self ? null : roundKey(round, m),
     outcome: outcomeOf(round, result, answered),
     guess: guessOf(round),
+    choice,
   };
 }
 
@@ -66,6 +72,10 @@ export function createStats(store = defaultStore) {
     if (!userId || !enabled()) return null;
     // Cote d'abord : elle regarde les questions déjà vues, donc avant d'enregistrer celles de cette partie.
     let rating = null;
+    let lore = null; // Lore et incertitude au moment de répondre (temps et erreurs des adversaires simulés)
+    try {
+      lore = await ratings.loreOf(userId);
+    } catch {}
     try {
       rating = await ratings.recordGame({ userId, source, sessionId, answers, versus });
     } catch (err) {
@@ -100,6 +110,9 @@ export function createStats(store = defaultStore) {
         points: a.points ?? 0,
         time_ms: a.timeMs ?? null,
         question_key: a.questionKey ?? null,
+        choice: a.choice ?? null,
+        rating: lore ? Math.round(lore.rating) : null,
+        rd: lore ? Math.round(lore.rd) : null,
       })));
       return { ...game, rating };
     } catch (err) {
@@ -153,7 +166,7 @@ export function createStats(store = defaultStore) {
     }
   }
 
-  return { recordGame, gamesOf, answersOf, insertAnswers, statsOf, ratingOf: ratings.ratingOf, ratingBoard: ratings.board, get enabled() { return enabled(); } };
+  return { recordGame, gamesOf, answersOf, insertAnswers, statsOf, ratingOf: ratings.ratingOf, loreOf: ratings.loreOf, recordDuels: ratings.recordDuels, ratingBoard: ratings.board, get enabled() { return enabled(); } };
 }
 
 /** Un jeu ne peut pas être à la fois « bien reconnu » et « qui résiste » : on le garde du côté où il pèse le plus. */
