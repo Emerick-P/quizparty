@@ -3,6 +3,8 @@
 'use strict';
 
 // =====================================================================  vues
+/** « Quitter » pendant une partie : passe toujours par la confirmation (nav.js, leaveOverlay). */
+const quitButton = () => (SCREEN ? '' : '<button class="btn small ghost" data-action="leave">Quitter</button>');
 const isHost = () => state && state.hostId === state.you && !state.ranked; // classée : personne ne mène la partie
 
 // =====================================================================  pause de l'hôte

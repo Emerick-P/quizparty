@@ -328,7 +328,7 @@ Jaquettes pixelisées, sons (« Quel jeu fait ce bruit ? »).
 
 images, loadImage, PIX_PREFETCH_MS, drawCover, drawClearCover, coverFigure, SILENT_MP3, sfx, SFX_LATE_MS, VOLUME_KEY, sfxVolume, volumeGain, volumeSettable, setVolume, volumeIcon, audioEl, audioBlocked, unlockAudio, loadSound, stopSound, playSound, syncSound, replaySound, soundFigure, updateSoundUi
 
-### public/js/nav.js (233 l.)
+### public/js/nav.js (238 l.)
 Bandeau du haut, menu du profil, ouverture/fermeture des panneaux.
 
 BAR_PHASES, hasBar, appBar, menuBody, sheetView, sheetHtml, OVER, openSheet, dropSheet, closeSheet, onPage, leaveAsk, navSkip, navRoom, navLayers, navSync, navPop, askLeave, leaveNow, leaveOverlay
@@ -413,10 +413,10 @@ views
 
 views : tvpair, tvlobby, loading, landing, home, lobby, countdown, question, reveal, end
 
-### public/js/widgets.js (274 l.)
+### public/js/widgets.js (276 l.)
 Morceaux d’écran partagés : pause, Steam, avatars, classements, liste des joueurs.
 
-isHost, pauseButton, pauseOverlay, gamePicture, aboutLine, steamHelpOpen, steamHelpOverlay, steamCard, LOOK_KEY, looks, photoOf, lookView, myLookRaw, myLook, lookOfName, avatar, myAvatar, sortedByScore, sortedByTotal, globalBoard, shownStatus, STATUS_BADGE, HINTS, guessHint, showHint, ASK_FIELD, howtoLink, howtoBody, guessBody, roster, cwRoster
+quitButton, isHost, pauseButton, pauseOverlay, gamePicture, aboutLine, steamHelpOpen, steamHelpOverlay, steamCard, LOOK_KEY, looks, photoOf, lookView, myLookRaw, myLook, lookOfName, avatar, myAvatar, sortedByScore, sortedByTotal, globalBoard, shownStatus, STATUS_BADGE, HINTS, guessHint, showHint, ASK_FIELD, howtoLink, howtoBody, guessBody, roster, cwRoster
 
 STATUS_BADGE : answered, found, missed
 

@@ -156,7 +156,7 @@ const views = {
       <div class="q-answer">${body}</div>
       </div>
       ${state.daily ? '' : roster(r)}
-      ${state.daily ? dailyBar() : isHost() ? `<div class="host-bar">${pauseButton()}<button class="btn small ghost" data-action="skip">Passer</button><button class="btn small ghost" data-action="stop">Arrêter</button></div>` : ''}
+      ${state.daily ? dailyBar() : isHost() ? `<div class="host-bar">${pauseButton()}<button class="btn small ghost" data-action="skip">Passer</button><button class="btn small ghost" data-action="stop">Arrêter</button>${quitButton()}</div>` : `<div class="host-bar player-bar">${quitButton()}</div>`}
     </main>`;
   },
 
@@ -303,7 +303,7 @@ const views = {
         <button class="rv-dot" data-action="rvpage" data-value="0" role="tab"><i></i>Réponse</button>
         <button class="rv-dot" data-action="rvpage" data-value="1" role="tab"><i></i>Classement</button>
       </div>` : ''}
-      ${state.daily ? dailyBar(state.daily.live ? '' : `<button class="btn small primary" data-action="skip">${last ? 'Voir mon résultat' : 'Suivant'}</button>`) : isHost() ? `<div class="host-bar rv-host">${pauseButton()}<button class="btn small ghost" data-action="skip">${last ? 'Voir les résultats' : 'Suivant'}</button><button class="btn small ghost" data-action="stop">Arrêter</button></div>` : ''}
+      ${state.daily ? dailyBar(state.daily.live ? '' : `<button class="btn small primary" data-action="skip">${last ? 'Voir mon résultat' : 'Suivant'}</button>`) : isHost() ? `<div class="host-bar rv-host">${pauseButton()}<button class="btn small ghost" data-action="skip">${last ? 'Voir les résultats' : 'Suivant'}</button><button class="btn small ghost" data-action="stop">Arrêter</button>${quitButton()}</div>` : `<div class="host-bar player-bar rv-host">${quitButton()}</div>`}
     </main>`;
   },
 
