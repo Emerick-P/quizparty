@@ -2,7 +2,7 @@
 // - Glicko-2 : exemple de l'article de Glickman (1500/200 contre 1400, 1550, 1700 → ≈ 1464 / 151,5) ;
 // - hasard du QCM : une bonne réponse à 4 choix rapporte moins qu'une bonne réponse tapée ;
 // - une question déjà vue ne compte plus ; absent (moins de la moitié des manches) : partie ignorée ;
-// - les questions bougent (réussie → plus facile) ; placement après RATING.placement réponses ;
+// - les questions bougent (réussie → plus facile) ; placement après RATING.placement parties qui ont compté ;
 // - mois suivant : pas de reset (Lore continu) ; incertitude qui grandit avec l'absence, note inchangée.
 // Usage : node test/rating-test.js (inclus dans npm test)
 import fs from 'node:fs';
@@ -55,7 +55,7 @@ const batch = (from, n, correct) => Array.from({ length: n }, (_, k) => ans(from
   assert.equal(g1.rating.counted, 10);
   assert.equal(g1.rating.after.placed, false, 'pas encore placé');
   assert.equal(g1.rating.after.rating, null, 'pas de nombre avant le placement');
-  assert.equal(g1.rating.after.progress, 10);
+  assert.equal(g1.rating.after.progress, 1, 'une partie sur 10');
 
   // Salons et défis entre amis : jamais comptés dans la cote
   for (const source of ['party', 'challenge']) {
@@ -76,8 +76,10 @@ const batch = (from, n, correct) => Array.from({ length: n }, (_, k) => ans(from
   const q = (await store.query('question_ratings', { inList: { id: ['quiz:test0'] } }))[0];
   assert.ok(q && q.rating < 1500 && q.n === 1, `question ${q?.rating}`);
 
-  // Placement : 30 réponses comptées
+  // Placement : 10 parties qui ont compté
   await stats.recordGame({ userId: 'u1', source: 'daily', sessionId: 'D1', mode: 'daily', answers: batch(200, 10, true) });
+  for (let k = 0; k < 7; k++) await stats.recordGame({ userId: 'u1', source: 'live', sessionId: `P${k}`, mode: 'quiz', answers: batch(1000 + 10 * k, 10, true) });
+  assert.equal((await stats.ratingOf('u1')).placed, false, '9 parties : pas encore placé');
   const g4 = await stats.recordGame({ userId: 'u1', source: 'live', sessionId: 'E', mode: 'quiz', answers: batch(300, 10, true), versus: [{ userId: 'u2', score: 1 }] });
   assert.equal(g4.rating.after.placed, true);
   assert.ok(g4.rating.after.rating > 1600, `tout juste : cote ${g4.rating.after.rating}`);
@@ -85,7 +87,7 @@ const batch = (from, n, correct) => Array.from({ length: n }, (_, k) => ans(from
   const g5 = await stats.recordGame({ userId: 'u1', source: 'live', sessionId: 'F', mode: 'quiz', answers: batch(400, 10, false) });
   assert.ok(g5.rating.delta < 0, 'tout faux : la cote baisse');
   assert.equal((await stats.ratingOf('u1')).placed, true);
-  assert.equal((await store.query('rating_events', { eq: { user_id: 'u1' } })).length, 4);
+  assert.equal((await store.query('rating_events', { eq: { user_id: 'u1' } })).length, 11);
   console.log('✓ partie, déjà vu, absent, questions, placement, gain');
 
   // Réponses enregistrées avec leur clé de question
@@ -112,8 +114,8 @@ const batch = (from, n, correct) => Array.from({ length: n }, (_, k) => ans(from
 // ---- Classement : placés seulement, triés par cote, saison du mois ; un autre mois = nouvelle saison
 {
   await store.upsert('profiles', { id: 'u1', name: 'Alice', nickname: 'Ally', avatar_look: 'e:1:2' });
-  await store.upsert('player_ratings', { id: `${seasonOf()}:u2`, season: seasonOf(), user_id: 'u2', rating: 1700, rd: 80, vol: 0.06, answers: 40, answers_total: 40, games: 3, peak: 1710 });
-  await store.upsert('player_ratings', { id: `${seasonOf()}:u3`, season: seasonOf(), user_id: 'u3', rating: 1900, rd: 300, vol: 0.06, answers: 5, answers_total: 5, games: 1, peak: null });
+  await store.upsert('player_ratings', { id: `${seasonOf()}:u2`, season: seasonOf(), user_id: 'u2', rating: 1700, rd: 80, vol: 0.06, answers: 40, answers_total: 40, games: 12, games_total: 12, peak: 1710 });
+  await store.upsert('player_ratings', { id: `${seasonOf()}:u3`, season: seasonOf(), user_id: 'u3', rating: 1900, rd: 300, vol: 0.06, answers: 5, answers_total: 5, games: 1, games_total: 1, peak: null });
   const b = await stats.ratingBoard();
   assert.equal(b.season, seasonOf());
   assert.deepEqual(b.list.map((x) => x.userId), b.list.map((x) => x.userId).sort((a, c) => b.list.find((y) => y.userId === c).rating - b.list.find((y) => y.userId === a).rating), 'trié par cote');

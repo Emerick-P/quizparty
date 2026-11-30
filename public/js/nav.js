@@ -13,7 +13,7 @@ function appBar(phase) {
   if (!hasBar(phase)) return '';
   const u = account.user;
   const name = (state?.players?.find((p) => p.id === state.you)?.name) || store.get(NAME_KEY) || '';
-  const solo = !!state?.daily; // défi du jour : pas un vrai salon (ni code, ni Quitter), le logo ramène à l'accueil
+  const solo = !!state?.daily || !!state?.ranked; // défi du jour, classée : pas un vrai salon (ni code, ni Quitter), le logo ramène à l'accueil
   const inRoom = !!state && !solo;
   const away = inRoom && onPage(); // profil, stats… ouverts depuis le salon : le chemin du retour bien en vue
   const compact = inRoom && !wide(); // téléphone dans un salon : avatar seul, la place va à Quitter et ⋯
@@ -23,7 +23,7 @@ function appBar(phase) {
   const chip = `<button class="me-chip ${compact || !name ? 'mini' : ''} ${ui.sheet === 'menu' ? 'on' : ''}" data-action="sheet" data-value="menu" aria-label="Ton menu" aria-haspopup="menu">${face || noName}${!compact && name ? `<span>${esc(name)}</span>` : ''}</button>`;
   return `
   <header class="appbar" data-key="appbar"><div class="ab-in">
-    <button class="ab-logo" data-action="${solo ? (state.daily.live ? 'livehome' : state.daily.challenge ? 'defihome' : 'dailyhome') : 'navhome'}" aria-label="${inRoom ? 'Retour au salon' : 'Accueil'}">${LOGO_HTML}</button>
+    <button class="ab-logo" data-action="${solo ? (state.ranked ? 'leave' : state.daily.live ? 'livehome' : state.daily.challenge ? 'defihome' : 'dailyhome') : 'navhome'}" aria-label="${inRoom ? 'Retour au salon' : 'Accueil'}">${LOGO_HTML}</button>
     ${phase === 'home' && !state && !tv.sheet ? barTabs() : ''}
     ${away ? `<button class="ab-btn ab-back" data-action="toroom" aria-label="Retour au salon">${ico('back')} <span>Retour<span class="ab-long"> au salon</span></span></button>`
     : inRoom ? `<span class="ab-room">Salon <b>${esc(state.code)}</b></span>` : ''}
@@ -165,7 +165,7 @@ function navSync() {
   if (SCREEN || navSkip) return;
   if (!state) leaveAsk = false;
   // L'adresse garde le code du salon (?code=), même après un aller-retour dans l'historique
-  if (state && !state.daily) { navRoom = state.code; if (urlCode() !== state.code) setUrlCode(state.code); }
+  if (state && !state.daily && !state.ranked) { navRoom = state.code; if (urlCode() !== state.code) setUrlCode(state.code); }
   else if (!state && navRoom && urlCode() === navRoom) setUrlCode('');
   if (!ui.sheet) { ui.trail = []; ui.base = null; }
   const want = navLayers().length;
@@ -197,12 +197,13 @@ addEventListener('popstate', (e) => {
 /** Quitter le salon (ou abandonner un défi) : toujours confirmé, sauf un défi déjà fini. */
 function askLeave(fromBack) {
   if (!state) return;
-  if (state.daily && state.phase === 'end') return leaveNow();
+  if ((state.daily || state.ranked) && state.phase === 'end') return leaveNow();
   leaveAsk = true;
   if (!fromBack) render();
 }
 async function leaveNow() {
   leaveAsk = false;
+  if (state?.ranked) return actions.rankedhome();
   if (state?.daily) return state.daily.live ? actions.livehome() : state.daily.challenge ? actions.defihome() : actions.dailyhome();
   await send('room:leave');
   leaveLocal();
@@ -214,8 +215,9 @@ function leaveOverlay() {
   if (!leaveAsk || !state || SCREEN) return '';
   const d = state.daily;
   const playing = ['countdown', 'question', 'reveal'].includes(state.phase);
-  const title = d?.live ? 'Quitter le direct ?' : d ? 'Abandonner le défi ?' : 'Quitter le salon ?';
-  const text = d?.live ? (state.phase === 'lobby' ? 'Tu peux revenir tant que le direct n’a pas commencé.' : 'Le direct continue sans toi et tu ne pourras pas y revenir.')
+  const rkd = !!state.ranked;
+  const title = rkd ? 'Quitter la classée ?' : d?.live ? 'Quitter le direct ?' : d ? 'Abandonner le défi ?' : 'Quitter le salon ?';
+  const text = rkd ? 'La partie compte quand même : les questions sans réponse valent 0. Tu peux revenir tant qu’elle n’est pas finie.' : d?.live ? (state.phase === 'lobby' ? 'Tu peux revenir tant que le direct n’a pas commencé.' : 'Le direct continue sans toi et tu ne pourras pas y revenir.')
     : d ? 'Ta tentative compte avec les points déjà faits : tu ne pourras pas la rejouer.'
     : playing ? 'La partie continue sans toi.' : '';
   return `<div class="pause-overlay leave-ask" data-action="leavecancel" data-key="leave"><div class="pause-card card" role="alertdialog" aria-modal="true" aria-labelledby="leave-t" data-action="noop">
@@ -223,7 +225,7 @@ function leaveOverlay() {
     ${text ? `<p class="muted">${text}</p>` : ''}
     <div class="leave-row">
       <button class="btn ghost" data-action="leaveok">${d && !d.live ? 'Abandonner' : 'Quitter'}</button>
-      <button class="btn primary" data-action="leavecancel">${d ? 'Continuer' : 'Rester'}</button>
+      <button class="btn primary" data-action="leavecancel">${d || rkd ? 'Continuer' : 'Rester'}</button>
     </div>
   </div></div>`;
 }

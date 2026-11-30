@@ -8,19 +8,19 @@
 const statsUi = { title: 'Stats', who: null, data: null, rating: null, error: null, loading: false, tab: 0, req: 0 };
 
 // ---------------------------------------------------------------- cote
-// Avant le placement : progression (« 12/30 réponses »). Ensuite : le nombre, et le gain en fin de partie.
+// Avant le placement : progression (« 4/10 parties »). Ensuite : le nombre, et le gain en fin de partie.
 const fmtRating = (n) => new Intl.NumberFormat('fr-FR').format(Math.round(n));
 function ratingText(r) {
   if (!r) return '';
-  if (!r.placed) return `Cote : placement ${r.progress}/${r.need} réponses`;
-  return `Cote <b>${fmtRating(r.rating)}</b>`;
+  if (!r.placed) return `Lore : placement ${r.progress}/${r.need} parties`;
+  return `Lore <b>${fmtRating(r.rating)}</b>`;
 }
 /** Ligne de fin de partie (state.myRating, envoyé par le serveur une fois la partie enregistrée). */
 function ratingEnd() {
   const r = state?.myRating;
   if (!r) return '';
   const d = r.delta;
-  const gain = r.justPlaced ? '<span class="rt-new">débloquée</span>'
+  const gain = r.justPlaced ? '<span class="rt-new">débloqué</span>'
     : Number.isFinite(d) ? `<span class="rt-d ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}</span>` : '';
   return `<p class="rt-chip">${ico('chart')}<span>${ratingText(r)}</span>${gain}</p>`;
 }

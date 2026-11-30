@@ -1,6 +1,6 @@
 # Plan du code (généré par `npm run codemap`, ne pas modifier à la main)
 
-Données (`server/data/*.js`) et tests (`test/`) non listés. Ordre de chargement du client : core → device → net → session → actions → propose → media → crossword → widgets → tv-views → home → stats → ranking → nav → partage → daily → challenges → live → review → notify → landing → views → render → main.
+Données (`server/data/*.js`) et tests (`test/`) non listés. Ordre de chargement du client : core → device → net → session → actions → propose → media → crossword → widgets → tv-views → home → stats → ranking → nav → partage → daily → challenges → live → ranked → review → notify → landing → views → render → main.
 
 ### server/auth.js (187 l.)
 Comptes joueurs (facultatifs) : connexion Discord / Google via Supabase Auth.
@@ -241,7 +241,7 @@ QUEUE, DAY, Ranked
 
 QUEUE : waitMs, widenEveryMs, widenBy, maxWidth, tickMs
 
-### server/ranked/room.js (205 l.)
+### server/ranked/room.js (206 l.)
 Partie classée à 6 places (R5, R6, R10) : les vrais joueurs ont une connexion ; fantômes et adversaires
 
 MatchRoom, permutation
@@ -267,12 +267,12 @@ DEVICE_KEY, POTES_KEY, potes, potesDevice, potesRemember, potesLink, potesLeft, 
 
 actions : defis, defiset, deficreate, defiopen, defiplay, defihome
 
-### public/js/core.js (138 l.)
+### public/js/core.js (140 l.)
 Utilitaires partagés : $, esc, stockage local, thème, toast, code dans l’URL.
 
 app, esc, nf, hue, SHAPES, KIND_LABEL, kindLabel, LEVEL_LABEL, INPUT_LABEL, MIX_INPUT_LABEL, GUESS_KINDS, TYPED_KINDS, MODE_GROUPS, BRAND, APP_NAME, LOGO_HTML, ICONS, ico, MODE_ART, modeArt, store, SESSION_KEY, NAME_KEY, THEME_KEY, STEAM_KEY, AUTH_KEY, currentTheme, setTheme, themeToggle, emojiLine, toast, urlCode, setUrlCode
 
-ICONS : tv, bulb, copy, lock, info, trophy, gamepad, phone, download, bell, calendar, swords, flame, share, user, users, chart, palette, pencil, flag, bookmark, pause, timer, zap, vol0, vol1, vol2, vol3, check, x, back, help, scale, target, image, chat, smile, music, grid, play, sun, live, discord, google, shuffle
+ICONS : tv, bulb, copy, lock, info, trophy, gamepad, phone, download, bell, calendar, swords, flame, share, user, users, chart, palette, pencil, flag, bookmark, pause, timer, clock, bot, zap, vol0, vol1, vol2, vol3, check, x, back, help, scale, target, image, chat, smile, music, grid, play, sun, live, discord, google, shuffle
 
 MODE_ART : quiz, covers, sounds, bande
 
@@ -295,7 +295,7 @@ Appareil : écran télé (/tv), app installée (PWA), vibrations.
 
 SCREEN, TV_KEY, tv, controller, fullHint, STANDALONE, IOS, pwa, INSTALLED_KEY, INSTALLED_MSG, appInstalled, NOINSTALL_KEY, installTop, getAppBody, keepAwake, buzz, buzzedFor, buzzOnPhase
 
-### public/js/home.js (382 l.)
+### public/js/home.js (384 l.)
 Accueil et salon : pages, panneaux, profil, avatar.
 
 WIDE_MQ, wide, ui, modeGroups, bandeFeature, HOME_TABS, homeUi, homeTab, tabButtons, tabBar, barTabs, COTE_KEY, coteCache, rankIndex, saveCote, loadHomeRating, ordinal, rankPreview, coteCard, homeComp, homePlay, settingsTags, heroCard, settingsBody, playersList, SHEETS, providerIcon, loginTop, loginButtons, legalLinks, loginBody, lookUi, lookBody, profileBody, steamProfileBlock, accountBlock
@@ -328,7 +328,7 @@ Jaquettes pixelisées, sons (« Quel jeu fait ce bruit ? »).
 
 images, loadImage, PIX_PREFETCH_MS, drawCover, drawClearCover, coverFigure, SILENT_MP3, sfx, SFX_LATE_MS, VOLUME_KEY, sfxVolume, volumeGain, volumeSettable, setVolume, volumeIcon, audioEl, audioBlocked, unlockAudio, loadSound, stopSound, playSound, syncSound, replaySound, soundFigure, updateSoundUi
 
-### public/js/nav.js (231 l.)
+### public/js/nav.js (233 l.)
 Bandeau du haut, menu du profil, ouverture/fermeture des panneaux.
 
 BAR_PHASES, hasBar, appBar, menuBody, sheetView, sheetHtml, OVER, openSheet, dropSheet, closeSheet, onPage, leaveAsk, navSkip, navRoom, navLayers, navSync, navPop, askLeave, leaveNow, leaveOverlay
@@ -362,6 +362,13 @@ Panneau « Proposer » et saisie des réponses (rappel des essais avec ↑).
 PROPOSE_PHASES, proposeButton, proposePanel, proposeOpen, openPropose, closePropose, updatePropose, recall, rememberGuess
 
 actions : propose
+
+### public/js/ranked.js (116 l.)
+Classée 12 questions de l'onglet Lore : carte de l'accueil, file d'attente, fin de partie.
+
+rankedUi, rankedCard, rankedQueue, seatIcon, agoText, rankedEnd, rankedStopQueue
+
+actions : rankedstart, rankedcancel, rankedhome, rankedagain
 
 ### public/js/ranking.js (56 l.)
 Classement général par cote (saison du mois en cours).
@@ -399,7 +406,7 @@ Mode télé : vues de l’écran télé et du téléphone en manette.
 
 TOUCH, tvCard, tvSheet, tvPairView, tvLobbyView, tvQuestion, tvCrossword, padQuestion
 
-### public/js/views.js (346 l.)
+### public/js/views.js (347 l.)
 Écrans de jeu par phase (views[phase]) : salon, décompte, question, correction, podium…
 
 views

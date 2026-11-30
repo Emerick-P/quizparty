@@ -141,7 +141,8 @@ export class MatchRoom extends Room {
     // Adversaires (R10.1) : vrai joueur (pseudo), fantôme (pseudo + date de sa partie), adversaire simulé (« Joueur 1600 »)
     v.players = v.players.map((p) => {
       const s = this.seats.get(p.id) ?? {};
-      return { ...p, seat: s.type ?? 'player', target: s.type === 'bot' ? s.target : null, playedAt: s.type === 'ghost' ? s.at : null };
+      // Fantômes et adversaires simulés : toujours « présents » à l'écran (ils n'ont pas de connexion)
+      return { ...p, connected: s.type === 'ghost' || s.type === 'bot' ? true : p.connected, seat: s.type ?? 'player', target: s.type === 'bot' ? s.target : null, playedAt: s.type === 'ghost' ? s.at : null };
     });
     v.ranked = {
       seriesReady: this.phase === 'end' ? this.ranked?.book.reviewReady(this.series.id) ?? false : false,

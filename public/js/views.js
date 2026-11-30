@@ -308,6 +308,7 @@ const views = {
   },
 
   end() {
+    if (state.ranked) return rankedEnd();
     if (state.daily) return state.daily.live ? liveEnd() : state.daily.challenge ? potesEnd() : dailyEnd();
     const ranked = sortedByScore();
     const step = (p, place) => (p ? `

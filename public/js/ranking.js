@@ -42,14 +42,14 @@ function rankingBody() {
   if (!rankUi.data && !rankUi.error) { if (!rankUi.loading) loadRanking(); return '<p class="sh-note st-wait">Chargement du classement…</p>'; }
   if (rankUi.error) return `<p class="sh-note">${esc(rankUi.error)}</p>`;
   const { season, list, me } = rankUi.data;
-  const head = `<p class="rk-sub">Saison de ${esc(seasonLabel(season))}<small>La cote se tasse un peu à chaque début de mois.</small></p>`;
-  if (!list.length) return `${head}<p class="sh-note">Personne n’est encore classé ce mois-ci. Une fois ta cote débloquée (${RATING_PLACEMENT} réponses), tu apparais ici.</p>`;
+  const head = `<p class="rk-sub">Saison de ${esc(seasonLabel(season))}<small>Le Lore des joueurs qui ont joué ce mois-ci.</small></p>`;
+  if (!list.length) return `${head}<p class="sh-note">Personne n’est encore classé ce mois-ci. Une fois ton Lore débloqué (${RATING_PLACEMENT} parties), tu apparais ici.</p>`;
   const rows = list.map((x, i) => `
     <li class="${me && x.userId === me ? 'me' : ''}"><span class="pos">${i + 1}</span>${rankAvatar(x)}
       <span class="grow">${esc(x.name)}<small class="rk-games">${x.games} partie${x.games > 1 ? 's' : ''} ce mois-ci</small></span>
       <span class="pts">${fmtRating(x.rating)}</span></li>`).join('');
   return `${head}<ol class="list rk-board">${rows}</ol>
-    ${account.user ? '' : `<p class="sh-note rk-note">Connecte-toi pour avoir une cote et apparaître ici. Les invités ne sont pas classés.</p>`}`;
+    ${account.user ? '' : `<p class="sh-note rk-note">Connecte-toi pour avoir un Lore et apparaître ici. Les invités ne sont pas classés.</p>`}`;
 }
-const RATING_PLACEMENT = 30;
+const RATING_PLACEMENT = 10;
 actions.ranking = () => { rankUi.data = null; openSheet('ranking'); };

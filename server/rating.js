@@ -17,7 +17,7 @@ import { loreAfter } from './lore.js'; // importation croisée sans risque : rie
  *   la cote de la question, elle, ne bouge qu'avec la première réponse de chaque compte.
  * - La vitesse ne compte pas : seulement savoir ou non. Estimation : résultat partiel selon l'écart.
  * - Absence : l'incertitude (rd) grandit chaque jour, la note ne baisse pas.
- * - Placement : la cote n'est « affichable » qu'après PLACEMENT réponses comptées (placed).
+ * - Placement : le Lore n'est « affichable » qu'après PLACEMENT parties de l'onglet qui ont compté (placed).
  * - Lore : une seule valeur continue, sans reset mensuel (étude v6, P5). Une ligne par mois et par joueur
  *   (classement du mois), reprise telle quelle au changement de mois ; l'historique reste en base.
  * - Classée (et plus tard Boss du jour) : le Lore ne bouge qu'avec des duels (recordDuels, règles de lore.js).
@@ -36,7 +36,7 @@ export const RATING = {
   tau: 0.5, // contrainte d'évolution de la volatilité (Glicko-2)
   minRd: 45,
   maxRd: 350,
-  placement: 30, // réponses comptées avant d'afficher la cote
+  placement: 10, // parties de l'onglet Lore qui ont compté avant d'afficher le Lore (R8.11)
   question: { rd: 160, minRd: 35, vol: 0.03, step: 150 }, // a priori : note 1 à 5 → 1200 à 1800
   weights: { live: 1, daily: 0.5 }, // seules sources qui comptent pour la cote (poids des réponses) : ni les salons ni les défis entre amis
   versus: 0.12, // poids d'un duel contre un autre joueur de la partie
@@ -107,7 +107,7 @@ export function tierOf(/* rating */) {
 /** Ce qu'on peut montrer d'une ligne de cote. Avant le placement : pas de nombre. */
 export function publicRating(row, now = Date.now()) {
   if (!row) return { placed: false, rating: null, progress: 0, need: RATING.placement };
-  const total = row.answers_total ?? 0;
+  const total = row.games_total ?? 0;
   const placed = total >= RATING.placement;
   const rd = Math.round(inflate(row.rd, row.vol, row.last_at, now));
   return {
@@ -302,7 +302,7 @@ export function createRatings(store) {
         last_at: at,
         updated_at: at,
       };
-      const placedNow = updated.answers_total >= RATING.placement;
+      const placedNow = updated.games_total >= RATING.placement;
       updated.peak = placedNow ? Math.max(row.peak ?? -Infinity, next.rating) : row.peak ?? null;
       await store.upsert('player_ratings', updated);
 
@@ -362,7 +362,7 @@ export function createRatings(store) {
           answers: (row.answers ?? 0) + n, answers_total: (row.answers_total ?? 0) + n,
           games: (row.games ?? 0) + 1, games_total: (row.games_total ?? 0) + 1,
         });
-        if (updated.answers_total >= RATING.placement) updated.peak = Math.max(row.peak ?? -Infinity, next.rating);
+        if (updated.games_total >= RATING.placement) updated.peak = Math.max(row.peak ?? -Infinity, next.rating);
       }
       await store.upsert('player_ratings', updated);
       if (fresh.length) {
@@ -394,7 +394,7 @@ export function createRatings(store) {
   async function board(limit = 100, now = Date.now()) {
     const season = seasonOf(now);
     if (!enabled()) return { season, list: [] };
-    const rows = await store.query('player_ratings', { eq: { season }, gte: { answers_total: RATING.placement }, order: 'rating.desc', limit });
+    const rows = await store.query('player_ratings', { eq: { season }, gte: { games_total: RATING.placement }, order: 'rating.desc', limit });
     const ids = rows.map((r) => r.user_id);
     const profiles = ids.length ? await store.query('profiles', { inList: { id: ids }, limit: ids.length }).catch(() => []) : [];
     const byId = new Map(profiles.map((p) => [p.id, p]));

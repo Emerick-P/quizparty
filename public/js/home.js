@@ -34,9 +34,9 @@ function bandeFeature() {
 }
 
 // =====================================================================  accueil : deux onglets
-// Jouer = les salons entre amis. Compétition = tout ce qui compte pour la cote (défaut pour un compte connecté).
+// Jouer = les salons entre amis. Lore = tout ce qui compte pour le Lore (classée, Défi du jour, directs) (défaut pour un compte connecté).
 // Le profil, les stats et le thème restent dans le menu de l'avatar. Un invité (ou un lien ?code=…) arrive sur Jouer.
-const HOME_TABS = [['comp', 'Compétition', 'trophy'], ['play', 'Jouer', 'gamepad']];
+const HOME_TABS = [['comp', 'Lore', 'trophy'], ['play', 'Jouer', 'gamepad']];
 const homeUi = { tab: null, rating: null, at: 0 };
 const homeTab = () => (urlCode() ? 'play' : homeUi.tab || (account.user ? 'comp' : 'play'));
 actions.tab = (btn) => { homeUi.tab = btn.dataset.value; ui.sheet = null; ui.base = null; render(); };
@@ -96,8 +96,8 @@ function rankPreview() {
 function coteCard() {
   const rk = `<button class="cote-rk" data-action="ranking">${ico('trophy')} Voir le classement <span aria-hidden="true">›</span></button>`;
   if (!account.user) {
-    return `<section class="cote cote-guest"><div class="cote-left"><div class="cote-main"><span class="cote-l">Ma cote</span><b class="cote-n">Pas de cote</b>
-      <small>${account.cfg?.enabled ? 'Connecte-toi pour en avoir une et apparaître au classement.' : 'Les invités ne sont pas classés.'}</small></div>
+    return `<section class="cote cote-guest"><div class="cote-left"><div class="cote-main"><span class="cote-l">Mon Lore</span><b class="cote-n">Pas de Lore</b>
+      <small>${account.cfg?.enabled ? 'Connecte-toi pour en avoir un et apparaître au classement.' : 'Les invités ne sont pas classés.'}</small></div>
       ${account.cfg?.enabled ? '<button class="btn primary" data-action="sheet" data-value="login">Se connecter</button>' : ''}${rk}</div>${rankPreview()}</section>`;
   }
   loadHomeRating();
@@ -108,16 +108,18 @@ function coteCard() {
   const seasonId = rankUi.data?.season ?? c?.season;
   const season = seasonId ? `Saison de ${seasonLabel(seasonId)}` : '';
   if (r && !r.placed) {
-    return `<section class="cote"><div class="cote-left"><button class="cote-main" data-action="mystats"><span class="cote-l">Ma cote</span><b class="cote-n">Placement</b>
-      <span class="cote-bar"><i style="width:${Math.round(100 * r.progress / r.need)}%"></i></span><small>${r.progress}/${r.need} réponses avant que ta cote s’affiche</small></button>${rk}</div>${rankPreview()}</section>`;
+    return `<section class="cote"><div class="cote-left"><button class="cote-main" data-action="mystats"><span class="cote-l">Mon Lore</span><b class="cote-n">Placement</b>
+      <span class="cote-bar"><i style="width:${Math.round(100 * r.progress / r.need)}%"></i></span><small>${r.progress}/${r.need} parties avant que ton Lore s’affiche</small></button>${rk}</div>${rankPreview()}</section>`;
   }
-  return `<section class="cote"><div class="cote-left"><button class="cote-main" data-action="mystats"><span class="cote-l">Ma cote${season ? ` · ${esc(season)}` : ''}</span>
+  return `<section class="cote"><div class="cote-left"><button class="cote-main" data-action="mystats"><span class="cote-l">Mon Lore${season ? ` · ${esc(season)}` : ''}</span>
     <b class="cote-n">${r ? fmtRating(r.rating) : '…'}</b>
     <small>${idx >= 0 ? `${ordinal(idx + 1)} au classement` : r && known ? 'Pas encore classé ce mois-ci' : ' '}</small></button>${rk}</div>${rankPreview()}</section>`;
 }
 function homeComp() {
+  if (rankedUi.queue) return rankedQueue();
   return `<div class="comp">
     ${coteCard()}
+    ${rankedCard()}
     ${dailyCard()}
     ${liveStrip()}
   </div>`;
@@ -278,7 +280,7 @@ const loginButtons = () => `<div class="acc-btns">${(account.cfg?.providers ?? [
 const legalLinks = '<p class="sh-note small pf-links"><a href="/confidentialite" target="_blank" rel="noopener">Confidentialité</a> · <a href="/conditions" target="_blank" rel="noopener">Conditions</a></p>';
 /** Panneau « Se connecter » d'un invité : la connexion et rien d'autre (le reste est dans le menu de l'avatar). */
 function loginBody() {
-  return `<p class="sh-note">Ton compte se crée à la première connexion. Il garde ta cote et tes stats, et ton profil sur tous tes appareils. Sans compte, tu joues en invité.</p>
+  return `<p class="sh-note">Ton compte se crée à la première connexion. Il garde ton Lore et tes stats, et ton profil sur tous tes appareils. Sans compte, tu joues en invité.</p>
   ${loginButtons()}
   ${state ? '<p class="sh-note small">Tu reviens dans ce salon juste après la connexion.</p>' : ''}
   ${legalLinks}`;
