@@ -369,7 +369,7 @@ alter table public.game_results add column if not exists damage int;
 create index if not exists game_results_series_idx on public.game_results (series_id) where series_id is not null;
 create index if not exists game_results_source_idx on public.game_results (source, created_at desc);
 
--- Lore : parties de l'onglet qui ont compté, depuis toujours (placement en 10 parties)
+-- Lore : parties de l'onglet qui ont compté, depuis toujours (placement en 3 parties)
 alter table public.player_ratings add column if not exists games_total int not null default 0;
 update public.player_ratings p set games_total = s.total
 from (select user_id, sum(games)::int as total from public.player_ratings group by user_id) s

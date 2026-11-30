@@ -8,7 +8,7 @@
 const statsUi = { title: 'Stats', who: null, data: null, rating: null, error: null, loading: false, tab: 0, req: 0 };
 
 // ---------------------------------------------------------------- cote
-// Avant le placement : progression (« 4/10 parties »). Ensuite : le nombre, et le gain en fin de partie.
+// Avant le placement : progression (« 1/3 parties »). Ensuite : le nombre, et le gain en fin de partie.
 const fmtRating = (n) => new Intl.NumberFormat('fr-FR').format(Math.round(n));
 function ratingText(r) {
   if (!r) return '';

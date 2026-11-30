@@ -51,5 +51,5 @@ function rankingBody() {
   return `${head}<ol class="list rk-board">${rows}</ol>
     ${account.user ? '' : `<p class="sh-note rk-note">Connecte-toi pour avoir un Lore et apparaître ici. Les invités ne sont pas classés.</p>`}`;
 }
-const RATING_PLACEMENT = 10;
+const RATING_PLACEMENT = 3;
 actions.ranking = () => { rankUi.data = null; openSheet('ranking'); };

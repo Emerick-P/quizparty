@@ -36,7 +36,7 @@ export const RATING = {
   tau: 0.5, // contrainte d'évolution de la volatilité (Glicko-2)
   minRd: 45,
   maxRd: 350,
-  placement: 10, // parties de l'onglet Lore qui ont compté avant d'afficher le Lore (R8.11)
+  placement: 3, // parties de l'onglet Lore qui ont compté avant d'afficher le Lore (R8.11)
   question: { rd: 160, minRd: 35, vol: 0.03, step: 150 }, // a priori : note 1 à 5 → 1200 à 1800
   weights: { live: 1, daily: 0.5 }, // seules sources qui comptent pour la cote (poids des réponses) : ni les salons ni les défis entre amis
   versus: 0.12, // poids d'un duel contre un autre joueur de la partie

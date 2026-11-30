@@ -27,7 +27,7 @@ export const LORE = {
   form: 50, // écart-type de la forme du jour d'un adversaire simulé (R5.5)
   modeSpread: 60, // écart-type de son écart par mode
   stableRd: 100, // joueur stable : incertitude au plus 100
-  placementGames: 10, // parties de l'onglet avant d'afficher le Lore (R8.11)
+  placementGames: 3, // parties de l'onglet avant d'afficher le Lore (R8.11, 3 au lieu de 10 : choix du client)
 };
 
 const DAY = 86_400_000;

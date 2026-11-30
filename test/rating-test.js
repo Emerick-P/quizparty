@@ -55,7 +55,7 @@ const batch = (from, n, correct) => Array.from({ length: n }, (_, k) => ans(from
   assert.equal(g1.rating.counted, 10);
   assert.equal(g1.rating.after.placed, false, 'pas encore placé');
   assert.equal(g1.rating.after.rating, null, 'pas de nombre avant le placement');
-  assert.equal(g1.rating.after.progress, 1, 'une partie sur 10');
+  assert.equal(g1.rating.after.progress, 1, 'une partie sur 3');
 
   // Salons et défis entre amis : jamais comptés dans la cote
   for (const source of ['party', 'challenge']) {
@@ -76,10 +76,9 @@ const batch = (from, n, correct) => Array.from({ length: n }, (_, k) => ans(from
   const q = (await store.query('question_ratings', { inList: { id: ['quiz:test0'] } }))[0];
   assert.ok(q && q.rating < 1500 && q.n === 1, `question ${q?.rating}`);
 
-  // Placement : 10 parties qui ont compté
+  // Placement : 3 parties qui ont compté
   await stats.recordGame({ userId: 'u1', source: 'daily', sessionId: 'D1', mode: 'daily', answers: batch(200, 10, true) });
-  for (let k = 0; k < 7; k++) await stats.recordGame({ userId: 'u1', source: 'live', sessionId: `P${k}`, mode: 'quiz', answers: batch(1000 + 10 * k, 10, true) });
-  assert.equal((await stats.ratingOf('u1')).placed, false, '9 parties : pas encore placé');
+  assert.equal((await stats.ratingOf('u1')).placed, false, '2 parties : pas encore placé');
   const g4 = await stats.recordGame({ userId: 'u1', source: 'live', sessionId: 'E', mode: 'quiz', answers: batch(300, 10, true), versus: [{ userId: 'u2', score: 1 }] });
   assert.equal(g4.rating.after.placed, true);
   assert.ok(g4.rating.after.rating > 1600, `tout juste : cote ${g4.rating.after.rating}`);
@@ -87,7 +86,7 @@ const batch = (from, n, correct) => Array.from({ length: n }, (_, k) => ans(from
   const g5 = await stats.recordGame({ userId: 'u1', source: 'live', sessionId: 'F', mode: 'quiz', answers: batch(400, 10, false) });
   assert.ok(g5.rating.delta < 0, 'tout faux : la cote baisse');
   assert.equal((await stats.ratingOf('u1')).placed, true);
-  assert.equal((await store.query('rating_events', { eq: { user_id: 'u1' } })).length, 11);
+  assert.equal((await store.query('rating_events', { eq: { user_id: 'u1' } })).length, 4);
   console.log('✓ partie, déjà vu, absent, questions, placement, gain');
 
   // Réponses enregistrées avec leur clé de question
