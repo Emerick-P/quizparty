@@ -7,7 +7,7 @@ import { createLoreData } from './data.js';
 import { SeriesBook } from './series.js';
 import { MatchRoom } from './room.js';
 import { cleanName } from '../room.js';
-import { planBot, valueFor, shiftFor } from './bots.js';
+import { planBot, valueFor, shiftFor, botName } from './bots.js';
 import { createCalibration } from './calibration.js';
 
 /**
@@ -169,7 +169,10 @@ export class Ranked {
       const n = names.get(g.userId);
       room.addSim(n?.name ?? 'Joueur', { type: 'ghost', userId: g.userId, lore: g.lore, rd: g.rd, at: g.at }, plan, n?.look ?? null);
     }
-    for (const { target, plan } of botSeats) room.addSim(`Joueur ${target}`, { type: 'bot', target, lore: target, rd: LORE.botRd }, plan);
+    for (const { target, plan } of botSeats) {
+      const taken = new Set([...room.players.values()].map((p) => p.name.toLowerCase()));
+      room.addSim(botName(taken, this.rng), { type: 'bot', target, lore: target, rd: LORE.botRd }, plan);
+    }
     room.start();
     return room;
   }

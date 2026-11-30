@@ -102,7 +102,19 @@ async function play(room, pid, { right = true, skip = new Set() } = {}) {
   assert.equal(st[1350].shift, 20);
   assert.equal(nextShifts({ 1350: { replays: 500, rate: 0.6 } }, {})[1350].shift, 0, 'volume insuffisant');
   assert.equal(nextShifts({ 1350: { replays: 2000, rate: 0.6 } }, { 1350: { shift: 100, streak: 5, dir: 1 } })[1350].shift, CALIBRATION.max);
-  console.log('✓ règles : cotes cibles, questions comptées, duels, partie suspecte, recalage');
+  // Adversaires simulés naturels : nombres entiers si la réponse l'est, jamais plus vite que lire + taper
+  const { humanNumber, minTime, timeFor, valueFor, BOT_NAMES } = await import('../server/ranked/bots.js');
+  for (let i = 0; i < 200; i++) {
+    const v = valueFor({ kind: 'estimation', answer: 151, prompt: 'Combien de Pokémon dans la 1re génération ?' }, i % 2 === 0);
+    assert.ok(Number.isInteger(v), `nombre à virgule : ${v}`);
+  }
+  assert.equal(humanNumber(2.437, 2.5, () => 0.9), 2.4, 'précision de la réponse');
+  const typed = { kind: 'typed', input: 'text', prompt: 'Quel est ce jeu ?' };
+  const floor = minTime(typed, 'The Legend of Zelda', true);
+  assert.ok(floor > 4000, `temps de frappe : ${floor}`);
+  for (let i = 0; i < 100; i++) assert.ok(timeFor([], { target: 1500, correct: true, typed: true, durationMs: 20000, floor }) >= 0.9 * floor, 'trop rapide pour taper');
+  assert.ok(new Set(BOT_NAMES.map((x) => x.toLowerCase())).size === BOT_NAMES.length, 'pseudos uniques');
+  console.log('✓ règles : cotes cibles, questions comptées, duels, partie suspecte, recalage, adversaires naturels');
 }
 
 // ---- Alice seule : 5 adversaires simulés, synchro des réponses préparées

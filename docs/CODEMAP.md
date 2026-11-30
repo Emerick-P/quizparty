@@ -217,10 +217,10 @@ Sons du mode « Quel jeu fait ce bruit ? ».
 
 ROOT, FILE_RE, readJson, SoundLibrary, sounds
 
-### server/ranked/bots.js (77 l.)
+### server/ranked/bots.js (122 l.)
 Adversaires simulés de la classée (R5.5, R5.6) : toutes leurs réponses sont préparées au lancement.
 
-pickOne, valueFor, timeFor, planBot, shiftFor
+pickOne, valueFor, humanNumber, minTime, timeFor, planBot, BOT_NAMES, botName, shiftFor
 
 ### server/ranked/calibration.js (262 l.)
 Calibration de nuit (R12) : un job du serveur, chaque nuit à 3 h (heure de Paris), avant la tâche
@@ -234,7 +234,7 @@ Lectures en base pour la classée, avec de petits caches en mémoire (une seule 
 
 DAY, PAGE, createLoreData
 
-### server/ranked/index.js (294 l.)
+### server/ranked/index.js (297 l.)
 
 
 QUEUE, DAY, Ranked

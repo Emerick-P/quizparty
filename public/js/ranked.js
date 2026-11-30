@@ -54,7 +54,7 @@ function rankedEnd() {
       ? `<span class="cote-l">Lore</span><b class="rk-lore">${fmtRating(lore.rating)}</b>${res.justPlaced ? '<span class="rt-new">débloqué</span>' : Number.isFinite(d) ? `<span class="rk-delta ${d >= 0 ? 'up' : 'down'}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}</span>` : ''}`
       : `<span class="cote-l">Lore : placement ${lore.progress}/${lore.need} parties</span>`;
   const opp = res.opponents.map((o) => {
-    const sub = o.type === 'bot' ? 'adversaire simulé' : o.type === 'ghost' ? `${o.playedAt ? `partie d’${agoText(o.playedAt)}` : 'partie enregistrée'} · Lore ${fmtRating(o.rating)}` : `en ligne · Lore ${fmtRating(o.rating)}`;
+    const sub = o.type === 'bot' ? `adversaire simulé · Lore ${fmtRating(o.rating)}` : o.type === 'ghost' ? `${o.playedAt ? `partie d’${agoText(o.playedAt)}` : 'partie enregistrée'} · Lore ${fmtRating(o.rating)}` : `en ligne · Lore ${fmtRating(o.rating)}`;
     const tag = o.s === 1 ? '<span class="rk-res w">battu</span>' : o.s === 0 ? '<span class="rk-res l">devant</span>' : '<span class="rk-res">égalité</span>';
     return `<li>${avatar(o.name)}<span class="grow"><b>${esc(o.name)}</b>${seatIcon({ seat: o.type })}<small>${sub}</small></span>${tag}</li>`;
   }).join('');
