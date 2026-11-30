@@ -4,6 +4,7 @@ import { cleanLook, defaultLook, photoOf } from './avatars.js';
 import { Room, cleanName } from './room.js';
 import { Daily, startDaily } from './daily.js';
 import { Live, LIVE_FORMATS } from './live.js';
+import { Ranked } from './ranked/index.js';
 import { createPush } from './push.js';
 import { submitFeedback } from './feedback.js';
 import { Challenges, challengeModes, startChallenge, CHALLENGE_ROUNDS, CHALLENGE_DURATIONS, CHALLENGE_DEFAULTS, CHALLENGE_DAYS } from './challenges.js';
@@ -24,6 +25,7 @@ export class RoomManager {
     this.challenges = new Challenges(); // défis entre amis (voir challenges.js)
     this.push = createPush({ formats: Object.keys(LIVE_FORMATS) }); // notifications des directs (voir push.js)
     this.live = new Live(this); // quiz en direct (voir live.js)
+    this.ranked = new Ranked(this); // classée 12 questions de l'onglet Lore (voir ranked/)
     setInterval(() => this.sweep(), 60_000).unref();
   }
 
@@ -162,7 +164,7 @@ export class RoomManager {
       const n = cleanName(name);
       if (!n) throw new Error('Choisis un pseudo');
       const room = this.rooms.get(String(code || '').trim().toUpperCase());
-      if (!room || room.isDaily || room.isLive) throw new Error('Salon introuvable');
+      if (!room || room.isDaily || room.isLive || room.isRanked) throw new Error('Salon introuvable');
       this.leave(socket);
       const p = room.addPlayer(n, socket);
       return { ok: true, code: room.code, token: p.token, playerId: p.id };
@@ -181,6 +183,9 @@ export class RoomManager {
     on('room:leave', () => {
       this.leave(socket);
     });
+
+    // Classée : file d'attente, puis 'ranked:match' { code, token, playerId } quand la partie part
+    this.ranked.events(socket, on);
 
     // Défi du jour : infos de l'accueil (numéro, série, mon résultat), départ d'une partie solo, classement
     on('daily:info', async () => ({ ok: true, ...(await this.daily.info(socket.data.user ?? null)) }));
@@ -374,6 +379,7 @@ export class RoomManager {
 
     socket.on('disconnect', () => {
       dropScreen();
+      this.ranked.cancel(socket);
       const room = this.roomOf(socket);
       if (room) room.detach(socket);
     });

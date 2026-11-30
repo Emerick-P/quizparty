@@ -336,7 +336,7 @@ export class LiveRoom extends Room {
       this.rounds.forEach((r, i) => {
         if (!r.scored) return;
         const a = r.answers?.get(p.id);
-        answers.push(answerRow({ round: r, roundIndex: i, mode: 'mix', answered: !!a, result: { ...r.scored.get(p.id), timeMs: a?.timeMs } }));
+        answers.push(answerRow({ round: r, roundIndex: i, mode: 'mix', answered: !!a, value: a?.value, result: { ...r.scored.get(p.id), timeMs: a?.timeMs } }));
       });
       const i = ranked.indexOf(p);
       const versus = ranked.slice(Math.max(0, i - VERSUS_NEIGHBOURS), i + VERSUS_NEIGHBOURS + 1)

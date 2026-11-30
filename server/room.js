@@ -851,7 +851,7 @@ export class Room {
         if (i < (p.fromRound ?? 0) || !r.scored) return;
         const a = r.answers?.get(p.id);
         const result = r.scored.get(p.id);
-        answers.push(answerRow({ round: r, roundIndex: i, mode: this.settings.mode, answered: !!a, result: { ...result, timeMs: a?.timeMs } }));
+        answers.push(answerRow({ round: r, roundIndex: i, mode: this.settings.mode, answered: !!a, value: a?.value, result: { ...result, timeMs: a?.timeMs } }));
       });
       if (!answers.length) continue;
       stats.recordGame({

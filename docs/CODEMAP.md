@@ -1,6 +1,6 @@
 # Plan du code (généré par `npm run codemap`, ne pas modifier à la main)
 
-Données (`server/data/*.js`) et tests (`test/`) non listés. Ordre de chargement du client : core → device → net → session → actions → propose → media → crossword → widgets → tv-views → home → stats → ranking → nav → partage → daily → challenges → live → review → notify → landing → views → render → main.
+Données (`server/data/*.js`) et tests (`test/`) non listés. Ordre de chargement du client : core → device → net → session → actions → propose → media → crossword → widgets → tv-views → home → stats → ranking → nav → partage → daily → challenges → live → ranked → review → notify → landing → views → render → main.
 
 ### server/auth.js (187 l.)
 Comptes joueurs (facultatifs) : connexion Discord / Google via Supabase Auth.
@@ -65,17 +65,24 @@ LIVE_FORMATS : midi, soir, nuit, finale
 
 DEFAULT_SLOTS : week, sat, sun
 
+### server/lore.js (153 l.)
+Lore (cote de savoir) : règles de calcul de la classée et des adversaires simulés, sans aucun accès
+
+LORE, DAY, pCorrect, gauss, seeded, botTargets, bandOf, botProfile, duelFactor, duelScore, loreAfter, countedRounds, isSuspect, defaultTime
+
+LORE : rounds, duration, seats, k, weights, botRd, seenDays, minCounted, band, spread, form, modeSpread, stableRd, placementGames
+
 ### server/push.js (206 l.)
 Notifications du navigateur (Web Push) pour les quiz en direct.
 
 TABLE, ACCOUNTS, SENT_KEY, MAX_ROWS, BATCH, RETRY_MS, MAX_SLOTS, PUSH_HOSTS, SLOT_ID, parisFmt, parisNow, idOf, bytes, NONE, wants, prefsOf, columnsOf, isEmpty, createPush
 
-### server/rating.js (355 l.)
+### server/rating.js (418 l.)
 Cote des joueurs (type Glicko-2), calculée surtout contre la cote des QUESTIONS.
 
-RATING, RATED_MODES, SCALE, DAY, ROOT, norm, questionKey, roundKey, guessOf, outcomeOf, priors, priorOf, questionStart, monthFmt, seasonOf, tierOf, publicRating, gOf, logistic, inflate, terms, glicko, versusScore, createRatings
+RATING, RATED_MODES, SCALE, DAY, ROOT, norm, questionKey, roundKey, guessOf, outcomeOf, priors, priorOf, questionStart, monthFmt, seasonOf, tierOf, publicRating, gOf, logistic, inflate, terms, glicko, questionAfter, versusScore, createRatings
 
-RATING : start, rd, vol, tau, minRd, maxRd, placement, question, weights, versus, versusMax, minAnsweredShare, season
+RATING : start, rd, vol, tau, minRd, maxRd, placement, question, weights, versus, versusMax, minAnsweredShare, seenDays
 
 ### server/review.js (97 l.)
 Liste « Revoir les questions » de fin de partie : une ligne par manche (une par grille pour les mots croisés),
@@ -87,7 +94,7 @@ challengeRepliesKey, parseJson, replyOf, wrongTexts, imageOf, crosswordItems, re
 
 COUNTDOWN_MS, REVEAL_MS, ANSWER_GRACE_MS, MAX_LATENCY_COMP_MS, LOBBY_REMOVE_AFTER_MS, HOST_HANDOFF_AFTER_MS, GUESSES_SHOWN, MAX_PLAYERS, SCREEN_GRACE_MS, OPTIONS, cleanName, shortId, Room
 
-### server/rooms.js (382 l.)
+### server/rooms.js (388 l.)
 Pas de I ni O pour éviter les confusions avec 1 et 0
 
 ALPHABET, EMPTY_ROOM_TTL_MS, PUSH_SAVES_PER_MIN, REPORTS_PER_MIN, RoomManager
@@ -108,7 +115,7 @@ Partage : aperçus des liens (balises Open Graph posées dans la page selon l'ad
 
 CACHE_MAX, PITCH, DEFAULT_VARIANT, LOOKUP_MS, MODE_CODES, KIND_MODES, CODE_MODES, CELL_CODES, CODE_CELLS, GRID_CELLS, secret, sign, oneOf, randomVariant, variantOf, modeOf, cellsOfGrid, scoreToken, readToken, parisWhen, headingOf, points, nameOr, withTimeout, describe, idOfQuery, esc, previewTags, installShare
 
-### server/stats.js (211 l.)
+### server/stats.js (224 l.)
 Stats des joueurs connectés (comptes Supabase).
 
 contentIndex, contentIdOf, INPUT_OF_KIND, answerRow, createStats, normalize, computeStats, stats
@@ -118,7 +125,7 @@ Profils Steam des joueurs (API Steam Web, gratuite, profils publics seulement).
 
 API, KEY, CACHE_MS, TIMEOUT_MS, PRIVACY_URL, cache, steamEnabled, gameImage, parseProfile, call, loadProfile, ACH_GAMES, appCache, appAchievements, pool, inFlight, loadAchievements, fetchAchievements
 
-### server/store.js (205 l.)
+### server/store.js (210 l.)
 Stockage des soumissions des amis et des signalements ⚑ de l'hôte.
 
 ROOT, BUCKET, supabaseBackend, localBackend, createStore, store
@@ -210,6 +217,42 @@ Sons du mode « Quel jeu fait ce bruit ? ».
 
 ROOT, FILE_RE, readJson, SoundLibrary, sounds
 
+### server/ranked/bots.js (122 l.)
+Adversaires simulés de la classée (R5.5, R5.6) : toutes leurs réponses sont préparées au lancement.
+
+pickOne, valueFor, humanNumber, minTime, timeFor, planBot, BOT_NAMES, botName, shiftFor
+
+### server/ranked/calibration.js (262 l.)
+Calibration de nuit (R12) : un job du serveur, chaque nuit à 3 h (heure de Paris), avant la tâche
+
+CALIBRATION, DAY, parisDay, parisHour, pct, nf, signed, duelPoints, nextShifts, duelScale, summaryText, createCalibration
+
+CALIBRATION : hour, days, replays, minReplays, deadZone, nights, step, max, maxGames
+
+### server/ranked/data.js (150 l.)
+Lectures en base pour la classée, avec de petits caches en mémoire (une seule instance) :
+
+DAY, PAGE, createLoreData
+
+### server/ranked/index.js (297 l.)
+
+
+QUEUE, DAY, Ranked
+
+QUEUE : waitMs, widenEveryMs, widenBy, maxWidth, tickMs
+
+### server/ranked/room.js (206 l.)
+Partie classée à 6 places (R5, R6, R10) : les vrais joueurs ont une connexion ; fantômes et adversaires
+
+MatchRoom, permutation
+
+### server/ranked/series.js (332 l.)
+Séries de la classée (R2 à R4) : suite figée de 12 questions, créée au niveau d'un joueur, servie 6 h
+
+SERIES, DAY, shuffled, tick, buildCandidates, chooseRounds, SeriesBook, playOf
+
+SERIES : parts, minEligible, openMs, maxGames, maxOpen, maxRecent, windows, purgeDays, blockDays
+
 ### public/js/actions.js (253 l.)
 Actions des boutons (data-action) : créer/rejoindre, répondre, réglages de l’hôte…
 
@@ -224,12 +267,12 @@ DEVICE_KEY, POTES_KEY, potes, potesDevice, potesRemember, potesLink, potesLeft, 
 
 actions : defis, defiset, deficreate, defiopen, defiplay, defihome
 
-### public/js/core.js (138 l.)
+### public/js/core.js (140 l.)
 Utilitaires partagés : $, esc, stockage local, thème, toast, code dans l’URL.
 
 app, esc, nf, hue, SHAPES, KIND_LABEL, kindLabel, LEVEL_LABEL, INPUT_LABEL, MIX_INPUT_LABEL, GUESS_KINDS, TYPED_KINDS, MODE_GROUPS, BRAND, APP_NAME, LOGO_HTML, ICONS, ico, MODE_ART, modeArt, store, SESSION_KEY, NAME_KEY, THEME_KEY, STEAM_KEY, AUTH_KEY, currentTheme, setTheme, themeToggle, emojiLine, toast, urlCode, setUrlCode
 
-ICONS : tv, bulb, copy, lock, info, trophy, gamepad, phone, download, bell, calendar, swords, flame, share, user, users, chart, palette, pencil, flag, bookmark, pause, timer, zap, vol0, vol1, vol2, vol3, check, x, back, help, scale, target, image, chat, smile, music, grid, play, sun, live, discord, google, shuffle
+ICONS : tv, bulb, copy, lock, info, trophy, gamepad, phone, download, bell, calendar, swords, flame, share, user, users, chart, palette, pencil, flag, bookmark, pause, timer, clock, bot, zap, vol0, vol1, vol2, vol3, check, x, back, help, scale, target, image, chat, smile, music, grid, play, sun, live, discord, google, shuffle
 
 MODE_ART : quiz, covers, sounds, bande
 
@@ -252,7 +295,7 @@ Appareil : écran télé (/tv), app installée (PWA), vibrations.
 
 SCREEN, TV_KEY, tv, controller, fullHint, STANDALONE, IOS, pwa, INSTALLED_KEY, INSTALLED_MSG, appInstalled, NOINSTALL_KEY, installTop, getAppBody, keepAwake, buzz, buzzedFor, buzzOnPhase
 
-### public/js/home.js (382 l.)
+### public/js/home.js (384 l.)
 Accueil et salon : pages, panneaux, profil, avatar.
 
 WIDE_MQ, wide, ui, modeGroups, bandeFeature, HOME_TABS, homeUi, homeTab, tabButtons, tabBar, barTabs, COTE_KEY, coteCache, rankIndex, saveCote, loadHomeRating, ordinal, rankPreview, coteCard, homeComp, homePlay, settingsTags, heroCard, settingsBody, playersList, SHEETS, providerIcon, loginTop, loginButtons, legalLinks, loginBody, lookUi, lookBody, profileBody, steamProfileBlock, accountBlock
@@ -285,7 +328,7 @@ Jaquettes pixelisées, sons (« Quel jeu fait ce bruit ? »).
 
 images, loadImage, PIX_PREFETCH_MS, drawCover, drawClearCover, coverFigure, SILENT_MP3, sfx, SFX_LATE_MS, VOLUME_KEY, sfxVolume, volumeGain, volumeSettable, setVolume, volumeIcon, audioEl, audioBlocked, unlockAudio, loadSound, stopSound, playSound, syncSound, replaySound, soundFigure, updateSoundUi
 
-### public/js/nav.js (231 l.)
+### public/js/nav.js (238 l.)
 Bandeau du haut, menu du profil, ouverture/fermeture des panneaux.
 
 BAR_PHASES, hasBar, appBar, menuBody, sheetView, sheetHtml, OVER, openSheet, dropSheet, closeSheet, onPage, leaveAsk, navSkip, navRoom, navLayers, navSync, navPop, askLeave, leaveNow, leaveOverlay
@@ -319,6 +362,13 @@ Panneau « Proposer » et saisie des réponses (rappel des essais avec ↑).
 PROPOSE_PHASES, proposeButton, proposePanel, proposeOpen, openPropose, closePropose, updatePropose, recall, rememberGuess
 
 actions : propose
+
+### public/js/ranked.js (116 l.)
+Classée 12 questions de l'onglet Lore : carte de l'accueil, file d'attente, fin de partie.
+
+rankedUi, rankedCard, rankedQueue, seatIcon, agoText, rankedEnd, rankedStopQueue
+
+actions : rankedstart, rankedcancel, rankedhome, rankedagain
 
 ### public/js/ranking.js (56 l.)
 Classement général par cote (saison du mois en cours).
@@ -356,17 +406,17 @@ Mode télé : vues de l’écran télé et du téléphone en manette.
 
 TOUCH, tvCard, tvSheet, tvPairView, tvLobbyView, tvQuestion, tvCrossword, padQuestion
 
-### public/js/views.js (346 l.)
+### public/js/views.js (347 l.)
 Écrans de jeu par phase (views[phase]) : salon, décompte, question, correction, podium…
 
 views
 
 views : tvpair, tvlobby, loading, landing, home, lobby, countdown, question, reveal, end
 
-### public/js/widgets.js (274 l.)
+### public/js/widgets.js (276 l.)
 Morceaux d’écran partagés : pause, Steam, avatars, classements, liste des joueurs.
 
-isHost, pauseButton, pauseOverlay, gamePicture, aboutLine, steamHelpOpen, steamHelpOverlay, steamCard, LOOK_KEY, looks, photoOf, lookView, myLookRaw, myLook, lookOfName, avatar, myAvatar, sortedByScore, sortedByTotal, globalBoard, shownStatus, STATUS_BADGE, HINTS, guessHint, showHint, ASK_FIELD, howtoLink, howtoBody, guessBody, roster, cwRoster
+quitButton, isHost, pauseButton, pauseOverlay, gamePicture, aboutLine, steamHelpOpen, steamHelpOverlay, steamCard, LOOK_KEY, looks, photoOf, lookView, myLookRaw, myLook, lookOfName, avatar, myAvatar, sortedByScore, sortedByTotal, globalBoard, shownStatus, STATUS_BADGE, HINTS, guessHint, showHint, ASK_FIELD, howtoLink, howtoBody, guessBody, roster, cwRoster
 
 STATUS_BADGE : answered, found, missed
 

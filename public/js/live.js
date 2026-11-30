@@ -87,7 +87,7 @@ function liveBody() {
       <ul class="d-rules">
         <li><b>${n.rounds}</b> questions, <b>${n.duration} s</b> chacune : les mêmes pour tout le monde, au même instant</li>
         <li><b>Départ à l’heure pile</b> : la salle d’attente ouvre ${Math.round((n.startsAt - n.opensAt) / 60000)} min avant, plus personne n’entre ensuite</li>
-        <li>${account.user ? 'Le direct compte pour ta <b>cote</b>' : 'Connecte-toi pour que le direct compte pour ta <b>cote</b>'}</li>
+        <li>${account.user ? 'Le direct compte pour ton <b>Lore</b>' : 'Connecte-toi pour que le direct compte pour ton <b>Lore</b>'}</li>
       </ul>
     </div>
     ${n.open
@@ -130,7 +130,7 @@ function liveWait() {
       <h1 class="l-title">Le direct commence dans</h1>
       <div class="big-count l-clock" data-until="${l.startsAt}" data-mode="clock"></div>
       <p class="muted">${l.rounds} questions de ${l.duration} s, les mêmes pour tout le monde au même instant. Reste sur cette page : ça part tout seul.</p>
-      ${state.daily.account ? '' : `<p class="sh-note">Tu joues en invité : ce direct ne comptera pas pour une cote.</p>`}
+      ${state.daily.account ? '' : `<p class="sh-note">Tu joues en invité : ce direct ne comptera pas pour un Lore.</p>`}
     </main>`;
 }
 /** Fin du direct : mon score, ma cote, le meilleur score (jamais le nombre de joueurs). */

@@ -3,7 +3,9 @@
 'use strict';
 
 // =====================================================================  vues
-const isHost = () => state && state.hostId === state.you;
+/** « Quitter » pendant une partie : passe toujours par la confirmation (nav.js, leaveOverlay). */
+const quitButton = () => (SCREEN ? '' : '<button class="btn small ghost" data-action="leave">Quitter</button>');
+const isHost = () => state && state.hostId === state.you && !state.ranked; // classée : personne ne mène la partie
 
 // =====================================================================  pause de l'hôte
 const pauseButton = () => `<button class="btn small ghost" data-action="pause" title="Mettre la partie en pause">${ico('pause')} Pause</button>`;
@@ -239,7 +241,7 @@ function roster(r) {
       : p.misses && multi ? `${p.misses} essai${p.misses > 1 ? 's' : ''} raté${p.misses > 1 ? 's' : ''}`
       : 'réfléchit…';
     return `<li data-key="${p.id}" class="chip ${status || 'wait'} ${pop} ${p.id === state.you ? 'me' : ''} ${p.connected ? '' : 'off'}">
-        ${avatar(p.name)}<span class="cname">${esc(p.name)}<small class="clabel">${label}</small></span>${misses}${STATUS_BADGE[status] || ''}
+        ${avatar(p.name)}<span class="cname">${esc(p.name)}<small class="clabel">${label}</small></span>${state.ranked ? `${seatIcon(p)}<b class="cscore">${fmtRating(p.score)}</b>` : ''}${misses}${STATUS_BADGE[status] || ''}
       </li>`;
   });
   if (shownStatus.size > 200) shownStatus.clear();

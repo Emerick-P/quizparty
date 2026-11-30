@@ -295,7 +295,7 @@ export class DailyRoom extends Room {
     const me = [...this.players.values()][0];
     const res = this.reveal.results.find((x) => x.playerId === me?.id);
     this.log[this.roundIndex] = {
-      row: answerRow({ round: r, roundIndex: this.roundIndex, mode: 'mix', answered: !!res, result: res }),
+      row: answerRow({ round: r, roundIndex: this.roundIndex, mode: 'mix', answered: !!res, value: res?.answer, result: res }),
       reply: replyOf(r, me?.id), // gardée pour la liste de fin (défis entre amis seulement)
       kind: r.kind,
       mode: r.mixPart ?? r.kind,

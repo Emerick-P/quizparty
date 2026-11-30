@@ -66,7 +66,7 @@ const LP_TILES = [
   ['live', 'Directs à heure fixe', 'Midi, apéro et soirée'],
   ['sun', 'Un défi par jour', '10 manches, une tentative'],
   ['users', 'Salons entre amis', 'Un code de 4 lettres'],
-  ['trophy', 'Ta cote<span class="lp-narrow">, ton classement</span>', 'Classement du mois'],
+  ['trophy', 'Ton Lore<span class="lp-narrow">, ton classement</span>', 'Classement du mois'],
 ];
 
 function landingView() {
@@ -100,7 +100,7 @@ function landingView() {
           <button class="lp-btn lp-main cut" data-action="welcome">${ico('play')}${guest ? 'Jouer en invité' : 'Jouer'}</button>
           <p class="lp-sub">Quiz jeu vidéo · gratuit · sans inscription</p>
           ${accounts ? `<div class="lp-acc">${providers.map((p) => `<button class="lp-btn lp-ghost" data-action="login" data-value="${p}" aria-label="Continuer avec ${PROVIDER_LABEL[p] || p}">${ico(p)}${PROVIDER_LABEL[p] || p}</button>`).join('')}</div>
-          <p class="lp-mention">Ton compte se crée à la première connexion<span class="lp-narrow">&nbsp;: il garde ta cote et te laisse lancer des défis</span>.</p>` : ''}
+          <p class="lp-mention">Ton compte se crée à la première connexion<span class="lp-narrow">&nbsp;: il garde ton Lore et te laisse lancer des défis</span>.</p>` : ''}
         </div>
       </div>
     </div>

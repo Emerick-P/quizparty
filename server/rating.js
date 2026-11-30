@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loreAfter } from './lore.js'; // importation croisée sans risque : rien n'est appelé au chargement
 
 /**
  * Cote des joueurs (type Glicko-2), calculée surtout contre la cote des QUESTIONS.
@@ -12,12 +13,14 @@ import { fileURLToPath } from 'node:url';
  *   sont hors cote (on y choisit son mode de jeu), mais restent dans les stats.
  * - Petit bonus contre les voisins du classement d'un direct, poids faible.
  * - Le hasard est pris en compte : en QCM à 4 choix, on a 25 % de chances de tomber juste sans savoir.
- * - Seule la première fois qu'un joueur voit une question compte (sinon on gagne en mémorisant).
+ * - Une question vue depuis moins de 3 jours ne compte pas pour le joueur (sinon on gagne en mémorisant) ;
+ *   la cote de la question, elle, ne bouge qu'avec la première réponse de chaque compte.
  * - La vitesse ne compte pas : seulement savoir ou non. Estimation : résultat partiel selon l'écart.
  * - Absence : l'incertitude (rd) grandit chaque jour, la note ne baisse pas.
- * - Placement : la cote n'est « affichable » qu'après PLACEMENT réponses comptées (placed).
- * - Saisons mensuelles (heure de Paris) : une ligne par saison et par joueur ; au changement de mois,
- *   léger retour vers la moyenne et un peu plus d'incertitude. L'historique des saisons reste en base.
+ * - Placement : le Lore n'est « affichable » qu'après PLACEMENT parties de l'onglet qui ont compté (placed).
+ * - Lore : une seule valeur continue, sans reset mensuel (étude v6, P5). Une ligne par mois et par joueur
+ *   (classement du mois), reprise telle quelle au changement de mois ; l'historique reste en base.
+ * - Classée (et plus tard Boss du jour) : le Lore ne bouge qu'avec des duels (recordDuels, règles de lore.js).
  * - Cote de départ des questions : note 1 à 5 estimée à l'avance (server/data/difficulty.json),
  *   a priori à forte incertitude ; les réponses des joueurs prennent vite le dessus.
  * - Paliers (Bronze, Argent…) : pas encore, mais tierOf() est le seul endroit à remplir.
@@ -33,13 +36,13 @@ export const RATING = {
   tau: 0.5, // contrainte d'évolution de la volatilité (Glicko-2)
   minRd: 45,
   maxRd: 350,
-  placement: 30, // réponses comptées avant d'afficher la cote
+  placement: 3, // parties de l'onglet Lore qui ont compté avant d'afficher le Lore (R8.11)
   question: { rd: 160, minRd: 35, vol: 0.03, step: 150 }, // a priori : note 1 à 5 → 1200 à 1800
   weights: { live: 1, daily: 0.5 }, // seules sources qui comptent pour la cote (poids des réponses) : ni les salons ni les défis entre amis
   versus: 0.12, // poids d'un duel contre un autre joueur de la partie
   versusMax: 0.6, // poids total des duels dans une partie
   minAnsweredShare: 0.5, // un joueur qui a répondu à moins de la moitié des manches (absent) : partie ignorée
-  season: { keep: 0.8, rd: 110 }, // reset léger au changement de saison
+  seenDays: 3, // question vue depuis moins de 3 jours : ne compte pas pour le joueur (direct, Défi du jour)
 };
 
 /** Modes dont les questions ont une cote (Ta bande et les mots croisés n'en ont pas). */
@@ -104,7 +107,7 @@ export function tierOf(/* rating */) {
 /** Ce qu'on peut montrer d'une ligne de cote. Avant le placement : pas de nombre. */
 export function publicRating(row, now = Date.now()) {
   if (!row) return { placed: false, rating: null, progress: 0, need: RATING.placement };
-  const total = row.answers_total ?? 0;
+  const total = row.games_total ?? 0;
   const placed = total >= RATING.placement;
   const rd = Math.round(inflate(row.rd, row.vol, row.last_at, now));
   return {
@@ -191,6 +194,16 @@ export function glicko({ rating, rd, vol }, obs, { tau = RATING.tau, fixedVol = 
   return { rating: RATING.start + muNew * SCALE, rd: phiNew * SCALE, vol: sigma };
 }
 
+/**
+ * Cote d'une question après la première réponse d'un joueur (résultat s, part de hasard c), contre la cote
+ * du joueur d'avant la partie. Du point de vue de la question : P(elle « gagne ») = 1 − E, ce qui revient
+ * à la formule avec μ inversé.
+ */
+export function questionAfter(q, player, s, c = 0) {
+  const n = glicko({ rating: 2 * RATING.start - q.rating, rd: q.rd, vol: RATING.question.vol }, [{ rating: 2 * RATING.start - player.rating, rd: player.rd, s, c }], { fixedVol: true });
+  return { id: q.id, mode: q.mode, prior: q.prior, rating: 2 * RATING.start - n.rating, rd: Math.max(RATING.question.minRd, n.rd), n: (q.n ?? 0) + 1, score: (q.score ?? 0) + s };
+}
+
 /** Score d'un joueur contre un autre à la fin d'une partie : 1 devant, 0,5 à égalité, 0 derrière. */
 export const versusScore = (me, other) => (me.rank < other.rank ? 1 : me.rank > other.rank ? 0 : 0.5);
 
@@ -211,27 +224,30 @@ export function createRatings(store) {
     if (row) return row;
     const [last] = await store.query('player_ratings', { eq: { user_id: userId }, order: 'season.desc', limit: 1 });
     const base = { id, season, user_id: userId, answers: 0, games: 0, peak: null, created_at: new Date(now).toISOString() };
-    if (!last) return { ...base, rating: RATING.start, rd: RATING.rd, vol: RATING.vol, answers_total: 0, last_at: null };
-    const rd = inflate(last.rd, last.vol, last.last_at, now);
-    return {
-      ...base,
-      rating: RATING.start + RATING.season.keep * (last.rating - RATING.start),
-      rd: Math.min(RATING.maxRd, Math.max(rd, RATING.season.rd)),
-      vol: last.vol,
-      answers_total: last.answers_total ?? 0,
-      last_at: new Date(now).toISOString(), // l'absence avant la saison est déjà comptée ci-dessus
-    };
+    if (!last) return { ...base, rating: RATING.start, rd: RATING.rd, vol: RATING.vol, answers_total: 0, games_total: 0, last_at: null };
+    // Pas de reset : même Lore, même incertitude (elle grandit déjà avec l'absence, voir inflate)
+    return { ...base, rating: last.rating, rd: last.rd, vol: last.vol, answers_total: last.answers_total ?? 0, games_total: last.games_total ?? 0, last_at: last.last_at };
   }
 
-  /** Questions déjà vues par ce joueur (avant cette partie). */
+  /** Questions déjà vues par ce joueur (avant cette partie) : clé → heure de la dernière fois (ms). */
   async function seenKeys(userId, keys) {
-    if (!keys.length) return new Set();
-    if (store.where) {
-      const rows = await store.where('answers', (a) => a.user_id === userId && keys.includes(a.question_key));
-      return new Set(rows.map((a) => a.question_key));
+    const out = new Map();
+    if (!keys.length) return out;
+    const rows = store.where
+      ? await store.where('answers', (a) => a.user_id === userId && keys.includes(a.question_key))
+      : await store.query('answers', { eq: { user_id: userId }, inList: { question_key: keys }, select: 'question_key,created_at', limit: 1000 });
+    for (const a of rows) {
+      const at = Date.parse(a.created_at) || 0;
+      if (!(out.get(a.question_key) >= at)) out.set(a.question_key, at);
     }
-    const rows = await store.query('answers', { eq: { user_id: userId }, inList: { question_key: keys }, select: 'question_key', limit: 1000 });
-    return new Set(rows.map((a) => a.question_key));
+    return out;
+  }
+  const recent = (seen, now) => (k) => seen.has(k) && now - seen.get(k) < RATING.seenDays * DAY;
+
+  /** Ligne de cote la plus récente d'un compte (sans la créer), ou null. */
+  async function lastRow(userId, now) {
+    return (await store.get('player_ratings', `${seasonOf(now)}:${userId}`))
+      ?? (await store.query('player_ratings', { eq: { user_id: userId }, order: 'season.desc', limit: 1 }))[0] ?? null;
   }
 
   /**
@@ -248,22 +264,23 @@ export function createRatings(store) {
       if (answers.filter((a) => a.answered).length < answers.length * RATING.minAnsweredShare) return null;
       const keys = [...new Set(rated.map((a) => a.questionKey))];
       const seen = await seenKeys(userId, keys);
-      const fresh = rated.filter((a) => !seen.has(a.questionKey));
+      const fresh = rated.filter((a) => !seen.has(a.questionKey)); // jamais vues : font bouger la question
+      const counted = rated.filter((a) => !recent(seen, now)(a.questionKey)); // pas vues depuis 3 jours : comptent pour le joueur
       const row = await currentRow(userId, now);
       const rd0 = inflate(row.rd, row.vol, row.last_at, now);
       const player = { rating: row.rating, rd: rd0, vol: row.vol };
 
       // Cotes des questions (a priori si jamais jouées)
-      const qRows = new Map(fresh.length ? (await store.query('question_ratings', { inList: { id: fresh.map((a) => a.questionKey) }, limit: 1000 })).map((q) => [q.id, q]) : []);
+      const qRows = new Map(counted.length ? (await store.query('question_ratings', { inList: { id: counted.map((a) => a.questionKey) }, limit: 1000 })).map((q) => [q.id, q]) : []);
       const qOf = (k) => qRows.get(k) ?? questionStart(k);
 
       const w = RATING.weights[source];
-      const obs = fresh.map((a) => {
+      const obs = counted.map((a) => {
         const q = qOf(a.questionKey);
         return { rating: q.rating, rd: q.rd, s: a.outcome ?? (a.correct ? 1 : 0), c: a.guess ?? 0, w };
       });
       if (versus.length) {
-        const others = await Promise.all(versus.map(async (o) => ({ o, r: await store.get('player_ratings', `${seasonOf(now)}:${o.userId}`) })));
+        const others = await Promise.all(versus.map(async (o) => ({ o, r: await lastRow(o.userId, now) })));
         const each = Math.min(RATING.versus, RATING.versusMax / versus.length);
         for (const { o, r } of others) obs.push({ rating: r?.rating ?? RATING.start, rd: r ? inflate(r.rd, r.vol, r.last_at, now) : RATING.rd, s: o.score, w: each });
       }
@@ -278,24 +295,21 @@ export function createRatings(store) {
         rating: next.rating,
         rd: next.rd,
         vol: next.vol,
-        answers: (row.answers ?? 0) + fresh.length,
-        answers_total: (row.answers_total ?? 0) + fresh.length,
+        answers: (row.answers ?? 0) + counted.length,
+        answers_total: (row.answers_total ?? 0) + counted.length,
         games: (row.games ?? 0) + 1,
+        games_total: (row.games_total ?? 0) + (counted.length ? 1 : 0),
         last_at: at,
         updated_at: at,
       };
-      const placedNow = updated.answers_total >= RATING.placement;
+      const placedNow = updated.games_total >= RATING.placement;
       updated.peak = placedNow ? Math.max(row.peak ?? -Infinity, next.rating) : row.peak ?? null;
       await store.upsert('player_ratings', updated);
 
       // Chaque question bouge contre la cote du joueur d'avant la partie (résultat inversé).
       const qUpdates = fresh.map((a) => {
         const q = qOf(a.questionKey);
-        const s = a.outcome ?? (a.correct ? 1 : 0);
-        const c = a.guess ?? 0;
-        // Du point de vue de la question : P(elle « gagne ») = 1 − E, ce qui revient à la formule avec μ inversé.
-        const n = glicko({ rating: 2 * RATING.start - q.rating, rd: q.rd, vol: RATING.question.vol }, [{ rating: 2 * RATING.start - player.rating, rd: player.rd, s, c }], { fixedVol: true });
-        return { id: q.id, mode: q.mode, prior: q.prior, rating: 2 * RATING.start - n.rating, rd: Math.max(RATING.question.minRd, n.rd), n: (q.n ?? 0) + 1, score: (q.score ?? 0) + s, updated_at: at };
+        return { ...questionAfter(q, player, a.outcome ?? (a.correct ? 1 : 0), a.guess ?? 0), updated_at: at };
       });
       if (qUpdates.length) await store.upsertMany('question_ratings', qUpdates);
 
@@ -308,13 +322,62 @@ export function createRatings(store) {
         rating_before: row.rating,
         rating_after: updated.rating,
         rd_after: updated.rd,
-        counted: fresh.length,
+        counted: counted.length,
       });
-      return { before, after, counted: fresh.length, delta: before.placed && after.placed ? after.rating - before.rating : null };
+      return { before, after, counted: counted.length, delta: before.placed && after.placed ? after.rating - before.rating : null };
     });
   }
 
-  /** Cote affichable d'un compte (saison en cours, avec le reset de saison si besoin). */
+  /**
+   * Lore brut d'un compte pour un calcul (classée) : { rating, rd (gonflé par l'absence), vol, gamesTotal }.
+   * Compte sans ligne : 1500 / 350 (Lore interne d'un joueur pas encore placé).
+   */
+  async function loreOf(userId, now = Date.now()) {
+    const row = userId && enabled() ? await lastRow(userId, now) : null;
+    if (!row) return { rating: RATING.start, rd: RATING.rd, vol: RATING.vol, gamesTotal: 0 };
+    return { rating: row.rating, rd: inflate(row.rd, row.vol, row.last_at, now), vol: row.vol, gamesTotal: row.games_total ?? 0 };
+  }
+
+  /**
+   * Partie à duels (classée, Boss du jour) : le Lore ne bouge qu'avec les duels (lore.js, loreAfter) ;
+   * les questions jamais vues par ce compte font bouger leur cote, contre son Lore d'avant la partie.
+   * duels : [{ rating, rd, s }] ; n : questions comptées ; answers : lignes answerRow (pour les questions).
+   * À appeler AVANT d'enregistrer les réponses de la partie. Renvoie { before, after, delta, raw } ou null.
+   */
+  function recordDuels({ userId, source = 'ranked', sessionId = null, duels = [], n = 0, answers = [], now = Date.now() }) {
+    if (!userId || !enabled()) return Promise.resolve(null);
+    return serial(async () => {
+      const rated = answers.filter((a) => a.questionKey && a.answered);
+      const seen = await seenKeys(userId, [...new Set(rated.map((a) => a.questionKey))]);
+      const fresh = rated.filter((a, i) => !seen.has(a.questionKey) && rated.findIndex((b) => b.questionKey === a.questionKey) === i);
+      const row = await currentRow(userId, now);
+      const player = { rating: row.rating, rd: inflate(row.rd, row.vol, row.last_at, now), vol: row.vol };
+      const next = loreAfter(player, duels, { n, source });
+      const at = new Date(now).toISOString();
+      const before = publicRating(row, now);
+      const updated = { ...row, updated_at: at };
+      if (next.changed) {
+        Object.assign(updated, {
+          rating: next.rating, rd: next.rd, vol: next.vol, last_at: at,
+          answers: (row.answers ?? 0) + n, answers_total: (row.answers_total ?? 0) + n,
+          games: (row.games ?? 0) + 1, games_total: (row.games_total ?? 0) + 1,
+        });
+        if (updated.games_total >= RATING.placement) updated.peak = Math.max(row.peak ?? -Infinity, next.rating);
+      }
+      await store.upsert('player_ratings', updated);
+      if (fresh.length) {
+        const qRows = new Map((await store.query('question_ratings', { inList: { id: fresh.map((a) => a.questionKey) }, limit: 1000 })).map((q) => [q.id, q]));
+        await store.upsertMany('question_ratings', fresh.map((a) => ({ ...questionAfter(qRows.get(a.questionKey) ?? questionStart(a.questionKey), player, a.outcome ?? (a.correct ? 1 : 0), a.guess ?? 0), updated_at: at })));
+      }
+      if (next.changed) {
+        await store.insert('rating_events', { user_id: userId, season: updated.season, source, session_id: sessionId, rating_before: row.rating, rating_after: updated.rating, rd_after: updated.rd, counted: n });
+      }
+      const after = publicRating(updated, now);
+      return { before, after, delta: next.changed && before.placed && after.placed ? after.rating - before.rating : null, raw: { before: player, after: next } };
+    });
+  }
+
+  /** Lore affichable d'un compte (ligne du mois, reprise du mois précédent si besoin). */
   async function ratingOf(userId, now = Date.now()) {
     if (!userId || !enabled()) return null;
     const row = await store.get('player_ratings', `${seasonOf(now)}:${userId}`)
@@ -331,7 +394,7 @@ export function createRatings(store) {
   async function board(limit = 100, now = Date.now()) {
     const season = seasonOf(now);
     if (!enabled()) return { season, list: [] };
-    const rows = await store.query('player_ratings', { eq: { season }, gte: { answers_total: RATING.placement }, order: 'rating.desc', limit });
+    const rows = await store.query('player_ratings', { eq: { season }, gte: { games_total: RATING.placement }, order: 'rating.desc', limit });
     const ids = rows.map((r) => r.user_id);
     const profiles = ids.length ? await store.query('profiles', { inList: { id: ids }, limit: ids.length }).catch(() => []) : [];
     const byId = new Map(profiles.map((p) => [p.id, p]));
@@ -350,5 +413,5 @@ export function createRatings(store) {
     return { season, list };
   }
 
-  return { recordGame, ratingOf, board, get enabled() { return enabled(); } };
+  return { recordGame, recordDuels, loreOf, ratingOf, board, get enabled() { return enabled(); } };
 }
