@@ -1211,7 +1211,8 @@ button.nf-row { cursor: pointer; }
 }
 
 /* ---- Classée (onglet Lore) : carte, file d'attente, fin de partie (ranked.js) */
-.rk-card { background: var(--lime); color: var(--lime-ink); border-radius: var(--radius); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.rk-card { background: var(--lime); color: var(--lime-ink); border-radius: var(--radius); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%); } /* coin découpé, comme le Défi du jour */
 .rk-card h2 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 1.35rem; color: var(--lime-ink); }
 .rk-card p { margin: 0; font-size: .9rem; color: color-mix(in srgb, var(--lime-ink) 78%, var(--lime)); }
 .rk-pills { display: flex; gap: 6px; flex-wrap: wrap; }
