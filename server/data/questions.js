@@ -1279,7 +1279,7 @@ export const ESTIMATION = [
   { q: 'Combien de sanctuaires compte Tears of the Kingdom ?', a: 152, unit: 'sanctuaires' },
   { q: "Combien de cœurs Link peut-il avoir au maximum dans Ocarina of Time ?", a: 20, unit: 'cœurs' },
   { q: "Combien de minutes réelles durent les 3 jours de Majora's Mask, sans ralentir le temps ?", a: 54, unit: 'minutes', info: 'Une heure du jeu dure 45 secondes : 72 heures font 54 minutes.' },
-  { q: 'Combien de sorties compte Super Mario World ?', a: 96, unit: 'sorties' },
+  { q: 'Dans Super Mario World (SNES), combien de sorties de niveaux (secrètes comprises) faut-il trouver pour finir le jeu à 100 % ?', a: 96, unit: 'sorties' },
   { q: 'Combien de Soleils peut-on récupérer dans Super Mario Sunshine ?', a: 120, unit: 'Soleils' },
   { q: 'Combien de pilotes prennent le départ d\'une course de Mario Kart 8 ?', a: 12, unit: 'pilotes' },
   { q: "Combien d'anneaux faut-il ramasser dans Sonic pour gagner une vie ?", a: 100, unit: 'anneaux' },
