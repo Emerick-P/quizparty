@@ -171,7 +171,7 @@ for (const r of typed) {
   assert.equal(r.ask, q.ask, r.prompt);
   assert.ok(matches(r.answer, r.accepted), r.prompt);
 }
-const quizOf = (answer) => typed.find((r) => r.answer === answer && r.ask);
+const quizOf = (answer) => typed.find((r) => r.answer === answer && r.ask && !(answer === 'God of War' && r.ask !== 'serie'));
 ok({ ...quizOf('God of War'), title: 'God of War' }, 'God of War Ragnarok');
 ok({ ...quizOf('The Elder Scrolls'), title: 'The Elder Scrolls' }, 'TES', 'Skyrim');
 ok({ ...quizOf('The Legend of Zelda: Ocarina of Time'), title: 'Ocarina' }, 'OoT', 'Ocarina of Time', 'Zelda Ocarina of Time');
