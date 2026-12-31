@@ -7,6 +7,9 @@
 export const SERIES = [
   { re: /^(new )?super mario (bros|64|world|sunshine|galaxy|odyssey|land|3d|maker)/i, names: ['Super Mario', 'Mario'] },
   { re: /mario kart/i, names: ['Mario Kart'] },
+  { re: /^(ea sports fc|fifa)/i, names: ['EA Sports FC', 'EA FC', 'FC', 'FIFA'] },
+  { re: /^fatal fury/i, names: ['Fatal Fury', 'Garou'] },
+  { re: /^skylanders/i, names: ['Skylanders'] },
   { re: /legend of zelda/i, names: ['Zelda', 'The Legend of Zelda'] },
   { re: /metroid/i, names: ['Metroid'] },
   { re: /^donkey kong/i, names: ['Donkey Kong'] },

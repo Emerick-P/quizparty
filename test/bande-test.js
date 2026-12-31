@@ -115,7 +115,7 @@ assert.throws(() => buildBande(5, new Set(), { players: ctx.players.slice(0, 1) 
       if (r.bande === 'rarest') assert.equal(answer, 'Alice', 'Alice a le succès le plus rare (5 %)');
       if (r.bande === 'age') assert.equal(answer, /vieux/.test(r.prompt) ? 'Alice' : 'Bob');
       if (r.bande === 'level') assert.equal(answer, /haut/.test(r.prompt) ? 'Alice' : 'Bob');
-      if (r.bande === 'library') assert.equal(answer, 'Alice');
+      if (r.bande === 'library') assert.equal(answer, /moins/.test(r.prompt) ? 'Bob' : 'Alice');
       if (r.bande === 'friends') { assert.equal(answer, 2015); assert.deepEqual(r.about, ['a', 'b']); }
       if (r.bande === 'binge') assert.equal(answer, 'Hades');
       if (r.bande === 'last') assert.equal(answer, r.about === 'a' ? 'Dota 2' : 'Celeste');
@@ -125,6 +125,63 @@ assert.throws(() => buildBande(5, new Set(), { players: ctx.players.slice(0, 1) 
   for (const t of ['top', 'shame', 'hours', 'most', 'recent', 'binge', 'last', 'perfect', 'rarest', 'age', 'level', 'library', 'count', 'friends']) assert.ok(seen.has(t), `type ${t} tiré`);
   // À deux dans le salon, pas de question d'amitié (personne ne pourrait marquer)
   for (let t = 0; t < 50; t++) assert.ok(buildBande(20, new Set(), { players: [A, B] }).every((r) => r.bande !== 'friends'));
+}
+
+// ---- Questions de la soirée (4 profils fictifs aux données complètes) : chaque réponse est recalculée à part
+{
+  const ids = ['a', 'b', 'c', 'd'], names = ['Alice', 'Bob', 'Carl', 'Dana'];
+  const mkGames = (seed) => Array.from({ length: 26 }, (_, i) => i + 1).filter((n) => (n * seed) % 7 !== 3).map((appid) => {
+    const minutes = ((appid * seed * 37) % 97) * 25 * (((appid + seed) % 4) === 0 ? 0 : 1);
+    return { appid, name: `Jeu ${appid}`, minutes, recent: (appid + seed) % 5 === 0 ? 90 + appid : 0, lastPlayed: minutes ? 1_600_000_000 + ((appid * seed * 7919) % 1000) * 86400 : 0 };
+  });
+  const players = ids.map((id, k) => ({ id, name: names[k], steam: {
+    status: 'ok', id: `7656119000000010${k}`, games: [...mkGames(k + 2), ...(k === 0 ? [101, 102].map((appid) => ({ appid, name: `Jeu ${appid}`, minutes: 300, recent: 0, lastPlayed: 1_650_000_000 + appid }))  : []), ...(k === 2 ? [201, 202, 203].map((appid) => ({ appid, name: `Jeu ${appid}`, minutes: 0, recent: 0, lastPlayed: 0 })) : [])], created: 1_262_304_000 + k * 40_000_000, level: 10 + k * 9,
+    friendSince: Object.fromEntries([...(k === 0 ? [1, 2, 3].map((j) => [`7656119000000010${j}`, 1_400_000_000 + (4 - j) * 30_000_000]) : []), ...Array.from({ length: k < 2 ? 6 - k * 2 : 0 }, (_, j) => [`999${k}${j}`, 1_500_000_000 + j])]),
+    achievements: [{ appid: 1, game: 'Jeu 1', total: 10, done: 10, pct: 1 }, { appid: 2, game: 'Jeu 2', total: 10, done: k === 0 ? 10 : 3, pct: k === 0 ? 1 : 0.3 }].slice(0, k < 2 ? 2 : 1).map((a) => (k >= 2 ? { ...a, done: 2, pct: 0.2 } : a)),
+  } }));
+  const byName = (p, n) => p.steam.games.find((g) => g.name === n);
+  const who = (r) => players.find((p) => p.id === r.about);
+  const sum = (p) => p.steam.games.reduce((t, g) => t + g.minutes, 0);
+  const seen = new Set();
+  for (let t = 0; t < 200; t++) {
+    for (const r of buildBande(40, new Set(), { players })) {
+      seen.add(r.bande);
+      const answer = r.kind === 'qcm' ? r.choices[r.correctIndex] : r.answer;
+      const p = who(r);
+      if (r.kind === 'qcm') assert.equal(new Set(r.choices).size, r.choices.length, `${r.bande} : pas de doublon`);
+      switch (r.bande) {
+        case 'total': assert.equal(answer, Math.round(sum(p) / 60)); break;
+        case 'share': { const g = [...p.steam.games].sort((x, y) => y.minutes - x.minutes)[0]; assert.equal(answer, Math.round(g.minutes / sum(p) * 100)); break; }
+        case 'unplayed': assert.equal(answer, p.steam.games.filter((g) => !g.minutes).length); break;
+        case 'fortnight': assert.equal(answer, Math.round(p.steam.games.reduce((t, g) => t + g.recent, 0) / 60)); break;
+        case 'since': assert.equal(answer, new Date(p.steam.created * 1000).getUTCFullYear()); break;
+        case 'levelof': assert.equal(answer, p.steam.level); break;
+        case 'friendcount': assert.equal(answer, Object.keys(p.steam.friendSince).length); break;
+        case 'abandoned': assert.ok(byName(p, answer).minutes > 0 && byName(p, answer).minutes <= 60); r.choices.filter((c) => c !== answer).forEach((c) => assert.ok(byName(p, c).minutes >= 120)); break;
+        case 'dusty': r.choices.filter((c) => c !== answer).forEach((c) => assert.ok(byName(p, c).lastPlayed > byName(p, answer).lastPlayed && byName(p, c).minutes >= 120)); break;
+        case 'outsider': { const top = [...p.steam.games].sort((x, y) => y.minutes - x.minutes).slice(0, 5).map((g) => g.name); assert.ok(!top.includes(answer)); r.choices.filter((c) => c !== answer).forEach((c) => assert.ok(top.includes(c))); break; }
+        case 'solo': { const others = players.filter((o) => o !== p); assert.ok(others.every((o) => !byName(o, answer))); r.choices.filter((c) => c !== answer).forEach((c) => assert.ok(others.some((o) => byName(o, c)))); break; }
+        case 'oldfriend': { const since = (n) => p.steam.friendSince[players.find((o) => o.name === n).steam.id]; r.choices.filter((c) => c !== answer).forEach((c) => assert.ok(since(c) > since(answer))); break; }
+        case 'totalh': { const v = players.map(sum); assert.equal(answer, names[v.indexOf(/plus/.test(r.prompt) ? Math.max(...v) : Math.min(...v))]); break; }
+        case 'pile': { const v = players.map((o) => o.steam.games.filter((g) => !g.minutes).length); assert.equal(answer, names[v.indexOf(Math.max(...v))]); break; }
+        case 'friendrank': assert.equal(answer, 'Alice'); break;
+        case 'platinum': assert.equal(answer, 'Alice'); break;
+        case 'cumul': { const tot = (n) => players.reduce((t, o) => t + (byName(o, n)?.minutes ?? 0), 0); r.choices.filter((c) => c !== answer).forEach((c) => assert.ok(tot(c) < tot(answer))); break; }
+        case 'common': assert.ok(players.every((o) => byName(o, answer))); r.choices.filter((c) => c !== answer).forEach((c) => assert.ok(!players.every((o) => byName(o, c)))); break;
+        case 'bandetotal': assert.equal(answer, Math.round(players.reduce((t, o) => t + sum(o), 0) / 60)); break;
+        case 'library': if (/moins/.test(r.prompt)) assert.equal(answer, names[players.map((o) => o.steam.games.length).indexOf(Math.min(...players.map((o) => o.steam.games.length)))]); break;
+        default:
+      }
+      if (['total', 'share', 'unplayed', 'fortnight', 'since', 'levelof', 'friendcount', 'abandoned', 'dusty', 'outsider', 'solo', 'oldfriend'].includes(r.bande)) assert.ok(r.about, `${r.bande} : concerne un joueur`);
+      if (['totalh', 'pile', 'friendrank', 'platinum', 'cumul', 'common', 'bandetotal'].includes(r.bande)) assert.equal(r.about, null, `${r.bande} : question de groupe`);
+    }
+  }
+  for (const t of ['total', 'share', 'unplayed', 'fortnight', 'since', 'levelof', 'friendcount', 'abandoned', 'dusty', 'outsider', 'solo', 'oldfriend', 'totalh', 'pile', 'friendrank', 'platinum', 'cumul', 'common', 'bandetotal']) assert.ok(seen.has(t), `type ${t} tiré`);
+  // Un salon de 5 joueurs liés sur de grosses bibliothèques reste instantané
+  const big = Array.from({ length: 12 }, (_, k) => ({ id: `p${k}`, name: `P${k}`, steam: { status: 'ok', id: `76561190000001${k}`, games: Array.from({ length: 2500 }, (_, i) => ({ appid: i + 1, name: `Gros ${i + 1}`, minutes: ((i * 31 + k * 17) % 500) * 7, recent: 0, lastPlayed: 1_600_000_000 + i * 3 })), created: 1_300_000_000 + k, level: k + 1, friendSince: {} } }));
+  const t0 = performance.now();
+  for (let i = 0; i < 20; i++) assert.equal(buildBande(30, new Set(), { players: big }).length, 30);
+  assert.ok((performance.now() - t0) / 20 < 300, `tirage de 30 questions avec 12 joueurs : ${Math.round((performance.now() - t0) / 20)} ms`);
 }
 
 // ---- Pile de la honte : bêtas, éditions doublons et préférence pour les jeux lancés par les autres

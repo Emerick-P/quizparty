@@ -13,7 +13,7 @@ import { normalize, baseTitles } from './fuzzy.js';
  * ctx.players : joueurs du salon dont le profil Steam est public, [{ id, name, steam: { id, games } }].
  */
 export const MIN_LINKED = 2;
-const ONCE = new Set(['age', 'level', 'recent', 'library', 'rarest']); // une seule question de ce type par partie
+const ONCE = new Set(['age', 'level', 'recent', 'library', 'rarest', 'totalh', 'pile', 'friendrank', 'platinum', 'cumul', 'common', 'bandetotal']); // une seule question de ce type par partie
 const GROUP = '_group'; // questions sur toute la bande (personne n'est « concerné »)
 
 const shuffle = (arr) => {
@@ -372,6 +372,273 @@ function friendship(linked, roomSize) {
   return out;
 }
 
+// ---- Questions ajoutées pour la soirée du 31 décembre 2026 : uniquement des données déjà chargées (aucun appel Steam en plus)
+
+/** Manche d'estimation sur un joueur (réponse certaine, tirée de son profil). */
+function estimationAbout({ type, key, p, prompt, unit = '', year = false, answer, info = null, image = null }) {
+  return {
+    type, key,
+    make: () => ({ kind: 'estimation', bande: type, key, about: p.id, prompt, unit, year, answer, info, picture: image, revealPicture: image }),
+  };
+}
+const totalMinutes = (p) => p.steam.games.reduce((t, g) => t + g.minutes, 0);
+const neverLaunched = (p) => p.steam.games.filter((g) => g.minutes === 0).length;
+const platinums = (p) => (p.steam.achievements ?? []).filter((a) => a.total >= 5 && a.done === a.total).length;
+const real = (g) => !JUNK.test(g.name);
+
+/** Questions « chiffre » sur un joueur : total d'heures, jeux jamais lancés, 2 dernières semaines, année du compte, niveau, amis, part du jeu n°1. */
+function figures(p) {
+  const out = [];
+  const total = totalMinutes(p);
+  if (total >= 1200) {
+    out.push(estimationAbout({
+      type: 'total', key: `total:${p.steam.id}:${Math.round(total / 60)}`, p, unit: 'h', answer: Math.round(total / 60),
+      prompt: `Combien d'heures ${p.name} a passé en tout sur ses jeux Steam ?`, info: 'Somme des heures de tous ses jeux, sans le partage familial.',
+    }));
+    const top = [...p.steam.games].sort((a, b) => b.minutes - a.minutes);
+    if (top[0].minutes > top[1].minutes) {
+      const share = Math.round((top[0].minutes / total) * 100);
+      out.push(estimationAbout({
+        type: 'share', key: `share:${p.steam.id}:${top[0].appid}`, p, unit: '%', answer: share, image: picture(top[0]),
+        prompt: `Quelle part de son temps de jeu Steam ${p.name} a passé sur ${top[0].name}, son jeu n°1 ?`, info: `${hoursText(top[0].minutes)} sur ${hoursText(total)} au total`,
+      }));
+    }
+  }
+  const never = neverLaunched(p);
+  if (never >= 3) {
+    out.push(estimationAbout({
+      type: 'unplayed', key: `unplayed:${p.steam.id}:${never}`, p, unit: 'jeux', answer: never,
+      prompt: `Combien de jeux ${p.name} n'a jamais lancés (0 minute au compteur) ?`, info: `Sur ${p.steam.games.length} jeux possédés.`,
+    }));
+  }
+  const fortnight = p.steam.games.reduce((t, g) => t + (g.recent || 0), 0);
+  if (fortnight >= 180) {
+    out.push(estimationAbout({
+      type: 'fortnight', key: `fortnight:${p.steam.id}:${Math.round(fortnight / 60)}:${new Date().toISOString().slice(0, 10)}`, p, unit: 'h', answer: Math.round(fortnight / 60),
+      prompt: `Combien d'heures ${p.name} a joué sur Steam ces 2 dernières semaines ?`,
+    }));
+  }
+  if (p.steam.created) {
+    out.push(estimationAbout({
+      type: 'since', key: `since:${p.steam.id}`, p, year: true, answer: new Date(p.steam.created * 1000).getUTCFullYear(),
+      prompt: `En quelle année ${p.name} a créé son compte Steam ?`, info: `Compte créé en ${df.format(new Date(p.steam.created * 1000))}`,
+    }));
+  }
+  if (p.steam.level >= 1) {
+    out.push(estimationAbout({ type: 'levelof', key: `levelof:${p.steam.id}:${p.steam.level}`, p, unit: '', answer: p.steam.level, prompt: `Quel est le niveau Steam de ${p.name} ?` }));
+  }
+  const friends = Object.keys(p.steam.friendSince ?? {}).length;
+  if (friends >= 3) {
+    out.push(estimationAbout({ type: 'friendcount', key: `friendcount:${p.steam.id}:${friends}`, p, unit: 'amis', answer: friends, prompt: `Combien d'amis ${p.name} a sur Steam ?` }));
+  }
+  return out;
+}
+
+/** Lequel de ces jeux X a le moins joué (mais lancé) ? Le jeu qu'on a essayé 10 minutes et abandonné. */
+function abandoned(p) {
+  const tried = p.steam.games.filter((g) => g.minutes > 0 && g.minutes <= 60 && real(g)).sort((a, b) => a.minutes - b.minutes);
+  const long = p.steam.games.filter((g) => g.minutes >= 120 && real(g));
+  if (!tried.length || long.length < 3 || (tried[1] && tried[1].minutes === tried[0].minutes)) return [];
+  return tried.slice(0, 3).map((g) => {
+    const key = `abandoned:${p.steam.id}:${g.appid}`;
+    return {
+      type: 'abandoned', key,
+      make: () => {
+        const rivals = shuffle(long).slice(0, 3);
+        return choiceRound({
+          type: 'abandoned', key, about: p.id,
+          prompt: `Lequel de ces jeux ${p.name} a le moins joué (mais au moins lancé une fois) ?`,
+          choices: [g.name, ...rivals.map((x) => x.name)],
+          info: [g, ...rivals].map((x) => `${x.name} : ${hoursText(x.minutes)}`).join(' · '),
+          revealImage: picture(g),
+        });
+      },
+    };
+  });
+}
+
+/** Parmi ces jeux (tous joués au moins 2 h), lequel X n'a pas lancé depuis le plus longtemps ? */
+function dusty(p) {
+  const dated = p.steam.games.filter((g) => g.lastPlayed > 0 && g.minutes >= 120 && real(g)).sort((a, b) => a.lastPlayed - b.lastPlayed);
+  if (dated.length < 4 || dated[0].lastPlayed === dated[1].lastPlayed) return [];
+  const old = dated[0];
+  const key = `dusty:${p.steam.id}:${old.appid}:${old.lastPlayed}`;
+  return [{
+    type: 'dusty', key,
+    make: () => {
+      const rivals = shuffle(dated.slice(1)).slice(0, 3);
+      return choiceRound({
+        type: 'dusty', key, about: p.id,
+        prompt: `Parmi ces jeux, lequel ${p.name} n'a pas lancé depuis le plus longtemps ?`,
+        choices: [old.name, ...rivals.map((g) => g.name)],
+        info: [old, ...rivals].map((g) => `${g.name} : ${dayf.format(new Date(g.lastPlayed * 1000))}`).join(' · '),
+        revealImage: picture(old),
+      });
+    },
+  }];
+}
+
+/** Lequel de ces jeux ne fait PAS partie du top 5 de X ? (un jeu bien plus bas dans sa liste) */
+function outsider(p) {
+  const played = p.steam.games.filter((g) => g.minutes >= 60 && real(g)).sort((a, b) => b.minutes - a.minutes);
+  if (played.length < 10) return [];
+  const top = played.slice(0, 5);
+  if (top[4].minutes === played[5].minutes) return [];
+  return played.slice(7, 12).map((g) => {
+    const key = `outsider:${p.steam.id}:${g.appid}`;
+    return {
+      type: 'outsider', key,
+      make: () => {
+        const rivals = shuffle(top).slice(0, 3);
+        return choiceRound({
+          type: 'outsider', key, about: p.id,
+          prompt: `Lequel de ces jeux ne fait PAS partie du top 5 des plus joués de ${p.name} ?`,
+          choices: [g.name, ...rivals.map((x) => x.name)],
+          info: [g, ...rivals].map((x) => `${x.name} : ${hoursText(x.minutes)}`).join(' · '),
+          revealImage: picture(g),
+        });
+      },
+    };
+  });
+}
+
+/** Parmi les profils liés, X est le seul à posséder lequel de ces jeux ? */
+function onlyMine(p, linked) {
+  const others = linked.filter((o) => o.id !== p.id);
+  if (!others.length) return [];
+  const ownedByOthers = new Set(others.flatMap((o) => o.steam.games.map((g) => g.appid)));
+  const mine = p.steam.games.filter(real);
+  const solo = mine.filter((g) => g.minutes >= 60 && !ownedByOthers.has(g.appid));
+  const shared = mine.filter((g) => ownedByOthers.has(g.appid));
+  if (!solo.length || shared.length < 3) return [];
+  return shuffle(solo).slice(0, 4).map((g) => {
+    const key = `solo:${p.steam.id}:${g.appid}`;
+    return {
+      type: 'solo', key,
+      make: () => {
+        const rivals = shuffle(shared).slice(0, 3);
+        return choiceRound({
+          type: 'solo', key, about: p.id,
+          prompt: `Parmi les profils Steam liés, ${p.name} est le seul à posséder l'un de ces jeux. Lequel ?`,
+          choices: [g.name, ...rivals.map((x) => x.name)],
+          info: `${g.name} : ${hoursText(g.minutes)} pour ${p.name}, personne d'autre`,
+          revealImage: picture(g),
+        });
+      },
+    };
+  });
+}
+
+/** Parmi les autres joueurs liés, qui est ami avec X depuis le plus longtemps ? (X est le joueur concerné, il ne marque pas) */
+function oldestFriend(p, linked) {
+  const rows = linked.filter((o) => o.id !== p.id)
+    .map((o) => ({ o, since: p.steam.friendSince?.[o.steam.id] ?? o.steam.friendSince?.[p.steam.id] })).filter((r) => r.since)
+    .sort((a, b) => a.since - b.since);
+  if (rows.length < 2 || rows[0].since === rows[1].since) return [];
+  const key = `oldfriend:${p.steam.id}:${rows[0].o.steam.id}`;
+  return [{
+    type: 'oldfriend', key,
+    make: () => {
+      const others = shuffle(rows.slice(1));
+      const shown = [rows[0], ...others.slice(0, 3)];
+      return choiceRound({
+        type: 'oldfriend', key, about: p.id,
+        prompt: `Parmi ces joueurs, lequel est ami avec ${p.name} sur Steam depuis le plus longtemps ?`,
+        choices: shown.map((r) => r.o.name),
+        info: shown.map((r) => `${r.o.name} : depuis le ${dayf.format(new Date(r.since * 1000))}`).join(' · '),
+      });
+    },
+  }];
+}
+
+/** Questions de groupe supplémentaires : classements (heures, pile de la honte, amis, 100 %, bibliothèque la plus petite) et jeux de la bande. */
+function bandeRanks(linked) {
+  const rows = (f) => linked.map((p) => ({ p, value: f(p) }));
+  const nbr = (n, one, many) => `${nf.format(n)} ${n > 1 ? many : one}`;
+  return [
+    ...rankQuestion({ type: 'totalh', key: 'totalh:most', prompt: 'Qui a le plus d\'heures de jeu au total sur Steam ?', rows: rows(totalMinutes), text: (r) => hoursText(r.value) }),
+    ...rankQuestion({ type: 'totalh', key: 'totalh:least', prompt: 'Qui a le moins d\'heures de jeu au total sur Steam ?', rows: rows((p) => (totalMinutes(p) > 0 ? totalMinutes(p) : NaN)), highest: false, text: (r) => hoursText(r.value) }),
+    ...rankQuestion({ type: 'pile', key: 'pile:most', prompt: 'Qui a la plus grosse pile de la honte (le plus de jeux jamais lancés) ?', rows: rows(neverLaunched), text: (r) => nbr(r.value, 'jeu jamais lancé', 'jeux jamais lancés') }),
+    ...rankQuestion({ type: 'friendrank', key: 'friendrank:most', prompt: 'Qui a le plus d\'amis sur Steam ?', rows: rows((p) => Object.keys(p.steam.friendSince ?? {}).length || NaN), text: (r) => nbr(r.value, 'ami', 'amis') }),
+    ...rankQuestion({ type: 'platinum', key: 'platinum:most', prompt: 'Qui a terminé le plus de jeux à 100 % (parmi ses 20 jeux les plus joués) ?', rows: rows((p) => (p.steam.achievements ? platinums(p) || NaN : NaN)), text: (r) => nbr(r.value, 'jeu à 100 %', 'jeux à 100 %') }),
+    ...rankQuestion({ type: 'library', key: 'library:least', prompt: 'Qui possède le moins de jeux sur Steam ?', rows: rows((p) => p.steam.games.length), highest: false, text: (r) => `${r.value} jeux` }),
+  ];
+}
+
+/** Le jeu où la bande a cumulé le plus d'heures (profils liés seulement). */
+function bandeTop(linked) {
+  const sums = new Map();
+  for (const p of linked) for (const g of p.steam.games) if (g.minutes > 0 && real(g)) {
+    const s = sums.get(g.appid) ?? { game: g, minutes: 0, owners: 0 };
+    s.minutes += g.minutes; s.owners++;
+    sums.set(g.appid, s);
+  }
+  const ranked = [...sums.values()].filter((s) => s.owners >= 2).sort((a, b) => b.minutes - a.minutes);
+  if (ranked.length < 4 || ranked[0].minutes === ranked[1].minutes) return [];
+  const key = `cumul:${ranked[0].game.appid}`;
+  return [{
+    type: 'cumul', key,
+    make: () => {
+      const shown = [ranked[0], ...shuffle(ranked.slice(1, 8)).slice(0, 3)];
+      return choiceRound({
+        type: 'cumul', key, about: null,
+        prompt: 'Sur lequel de ces jeux la bande a cumulé le plus d\'heures (profils liés) ?',
+        choices: shown.map((s) => s.game.name),
+        info: shown.map((s) => `${s.game.name} : ${hoursText(s.minutes)}`).join(' · '),
+        revealImage: picture(ranked[0].game),
+      });
+    },
+  }];
+}
+
+/** Lequel de ces jeux possèdent tous les profils liés ? */
+function inCommon(linked) {
+  const count = new Map();
+  for (const p of linked) for (const g of new Map(p.steam.games.filter(real).map((x) => [x.appid, x])).values()) {
+    const c = count.get(g.appid) ?? { game: g, n: 0 };
+    c.n++;
+    count.set(g.appid, c);
+  }
+  const all = [...count.values()];
+  const common = all.filter((c) => c.n === linked.length);
+  const partial = all.filter((c) => c.n < linked.length);
+  if (!common.length || partial.length < 3) return [];
+  return shuffle(common).slice(0, 5).map((c) => {
+    const key = `common:${c.game.appid}`;
+    return {
+      type: 'common', key,
+      make: () => {
+        // Les jeux possédés par presque tout le monde sont les plus trompeurs
+        const rivals = partial.sort((a, b) => b.n - a.n).slice(0, 8);
+        const shown = shuffle(rivals).slice(0, 3);
+        return choiceRound({
+          type: 'common', key, about: null,
+          prompt: `Lequel de ces jeux possèdent tous les joueurs liés (${linked.length} profils Steam) ?`,
+          choices: [c.game.name, ...shown.map((x) => x.game.name)],
+          info: [c, ...shown].map((x) => `${x.game.name} : ${x.n}/${linked.length}`).join(' · '),
+          image: picture(c.game),
+        });
+      },
+    };
+  });
+}
+
+/** Combien d'heures toute la bande a cumulé sur Steam (profils liés). Estimation de groupe : tout le monde marque. */
+function bandeTotal(linked) {
+  const minutes = linked.reduce((t, p) => t + totalMinutes(p), 0);
+  if (minutes < 6000) return [];
+  const hours = Math.round(minutes / 60);
+  const key = `bandetotal:${hours}:${linked.length}`;
+  return [{
+    type: 'bandetotal', key,
+    make: () => ({
+      kind: 'estimation', bande: 'bandetotal', key, about: null, unit: 'h', year: false, answer: hours,
+      prompt: `Combien d'heures de jeu cumulent les ${linked.length} profils Steam liés, tous jeux confondus ?`,
+      info: linked.map((p) => `${p.name} : ${hoursText(totalMinutes(p))}`).join(' · '), picture: null, revealPicture: null,
+    }),
+  }];
+}
+
 /**
  * Tire n questions. Chaque joueur lié est concerné par le même nombre de questions (le reste au hasard) ;
  * si un joueur n'a plus de question possible, ses manches vont à ceux qui en ont eu le moins.
@@ -383,8 +650,10 @@ export function buildBande(n, used, ctx) {
   if (why) throw new Error(why);
 
   // Questions possibles, rangées par joueur concerné ; les questions de groupe comptent comme un « joueur » de plus
-  const all = new Map(linked.map((p) => [p.id, [...topGame(p), ...shame(p, linked), ...hours(p), ...binge(p), ...lastPlayed(p), ...perfect(p), ...gameCount(p)]]));
-  const group = [...mostHours(linked), ...recent(linked), ...rarest(linked), ...accountAge(linked), ...steamLevel(linked), ...library(linked), ...friendship(linked, ctx.players.length)];
+  const all = new Map(linked.map((p) => [p.id, [...topGame(p), ...shame(p, linked), ...hours(p), ...binge(p), ...lastPlayed(p), ...perfect(p), ...gameCount(p),
+    ...figures(p), ...abandoned(p), ...dusty(p), ...outsider(p), ...onlyMine(p, linked), ...oldestFriend(p, linked)]]));
+  const group = [...mostHours(linked), ...recent(linked), ...rarest(linked), ...accountAge(linked), ...steamLevel(linked), ...library(linked), ...friendship(linked, ctx.players.length),
+    ...bandeRanks(linked), ...bandeTop(linked), ...inCommon(linked), ...bandeTotal(linked)];
   if (group.length) all.set(GROUP, group);
   const slots = [...all.keys()];
   const fresh = (id) => {
