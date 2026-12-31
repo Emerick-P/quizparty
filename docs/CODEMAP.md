@@ -137,10 +137,10 @@ clip, AUDIO_TYPES, MAX_AUDIO, SUBMIT_MODES, knownGames, decodeFile, parseSubmiss
 
 SUBMIT_MODES : quiz, vraifaux, estimation, covers, pitch, emoji, sounds
 
-### server/games/bande.js (438 l.)
+### server/games/bande.js (707 l.)
 « Ta bande » : questions tirées des profils Steam liés par les joueurs du salon.
 
-MIN_LINKED, ONCE, GROUP, shuffle, nf, hoursText, picture, linkedPlayers, bandeUnavailable, choiceRound, playerChoices, topGame, JUNK, LEGACY, familyKey, shameCandidates, shame, hours, mostHours, recent, df, dayf, pctText, rankQuestion, binge, lastPlayed, perfect, rarestOf, rarest, accountAge, steamLevel, library, gameCount, friendship, buildBande, spreadAbout
+MIN_LINKED, ONCE, GROUP, shuffle, nf, hoursText, picture, linkedPlayers, bandeUnavailable, choiceRound, playerChoices, topGame, JUNK, LEGACY, familyKey, shameCandidates, shame, hours, mostHours, recent, df, dayf, pctText, rankQuestion, binge, lastPlayed, perfect, rarestOf, rarest, accountAge, steamLevel, library, gameCount, friendship, estimationAbout, totalMinutes, neverLaunched, platinums, real, figures, abandoned, dusty, outsider, onlyMine, oldestFriend, bandeRanks, bandeTop, inCommon, bandeTotal, buildBande, spreadAbout
 
 ### server/games/cover.js (91 l.)
 Jaquette pixelisée : une jaquette s'affiche très pixelisée et se précise au fil du chrono.
